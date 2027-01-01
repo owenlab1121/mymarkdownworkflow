@@ -9,8 +9,8 @@
 | [opencc-js](https://github.com/nk2028/opencc-js) | 1.4.2 | MIT AND Apache-2.0 | 搜尋前的繁簡轉換 |
 | [onnxruntime-web](https://github.com/microsoft/onnxruntime) | 1.31.1 | MIT | 執行語意模型 |
 | [Electron](https://www.electronjs.org/) | 45.8.3 | MIT，另含 Chromium 等元件的授權 | app 執行環境 |
-| [bge-small-zh-v1.5](https://huggingface.co/BAAI/bge-small-zh-v1.5)（BAAI） | 量化 ONNX 版 | 上游專案 [FlagEmbedding](https://github.com/FlagOpen/FlagEmbedding) 為 MIT | 語意模型 |
-| [langchain4j-embeddings-bge-small-zh-v15-q](https://github.com/langchain4j/langchain4j-embeddings) | 1.26.0-beta36 | Apache-2.0 | 上述模型的下載來源 |
+| [bge-small-zh-v1.5](https://huggingface.co/BAAI/bge-small-zh-v1.5)（BAAI） | [Xenova](https://huggingface.co/Xenova/bge-small-zh-v1.5) 量化 ONNX 版 | 上游專案 [FlagEmbedding](https://github.com/FlagOpen/FlagEmbedding) 為 MIT | 語意模型 |
+| [langchain4j-embeddings-bge-small-zh-v15-q](https://github.com/langchain4j/langchain4j/tree/main/langchain4j-embeddings-bge-small-zh-v15-q) | 1.26.0-beta36 | Apache-2.0 | 上述模型的下載來源 |
 
 僅供開發：@electron/packager（BSD-2-Clause）、esbuild（MIT）、playwright-core（Apache-2.0）。
 
