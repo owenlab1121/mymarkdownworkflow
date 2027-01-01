@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self' 'unsafe-inline'">
+<title>我的工作流</title><link rel="stylesheet" href="style.css"></head><body>
+<aside>
+  <button id="clock" title="把現在時間插入游標處"><span id="hm"></span><span id="sec"></span></button>
+  <div id="today"></div>
+  <div class="cal"><div class="calbar"><button id="prev" aria-label="上個月">‹</button><button id="month" title="回到本月"></button><button id="next" aria-label="下個月">›</button></div>
+  <div id="grid"></div></div>
+  <div class="pgbar"><b>頁面</b><button id="newPage" title="新頁面 ⌘N" aria-label="新頁面">＋</button></div>
+  <div id="pages"></div>
+  <div class="foot"><button id="look">外觀</button><button id="help">語法</button></div>
+</aside>
+<main>
+  <nav role="tablist"><button id="tabEdit" role="tab">編輯</button><button id="tabBrief" role="tab">每日簡報</button><button id="tabKb" role="tab">我的知識庫</button><span id="toast" role="status"></span></nav>
+  <div id="viewEdit">
+  <section><div class="bar"><input id="title" aria-label="頁面標題" placeholder="未命名" spellcheck="false"><button id="raw" aria-pressed="false" title="切換排版與 Markdown 原始碼">原始碼</button><button id="file">開啟檔案</button></div><div id="ed"></div></section>
+  <section><div class="bar"><b>匯入預覽</b><button id="go" title="⌘ Return">匯入</button></div><div id="msg" role="status"></div><div id="list"></div></section>
+  </div>
+  <section id="viewBrief" hidden><div class="bar"><button id="bPrev" title="前一份" aria-label="前一份">‹</button><b id="bDate"></b><button id="bNext" title="後一份" aria-label="後一份">›</button><button id="bToday">今天</button><button id="bReload">重新整理</button></div><div id="bMsg"></div><article id="bBody" class="md"></article></section>
+  <section id="viewKb" hidden>
+    <div class="bar"><input id="kq" type="search" placeholder="用關鍵字或一句話搜尋" aria-label="搜尋知識庫" spellcheck="false"><span id="kStat" role="status"></span><button id="kReload">重新整理</button><button id="kPick">選擇資料夾</button></div>
+    <div id="kMsg"></div>
+    <div id="kBody"><div id="kSide"></div><div id="kList"></div><article id="kNote" class="md" hidden></article></div>
+  </section>
+</main>
+<dialog id="lookDlg"><h2>外觀</h2>
+  <div class="f"><label for="size">文字大小</label><input type="range" id="size" min="12" max="26" step="1"><output id="sizeOut"></output></div>
+  <div class="themes" id="themes"></div>
+  <div class="f"><span>自訂配色</span><label>背景 <input type="color" id="cBg"></label><label>文字 <input type="color" id="cInk"></label><label>強調 <input type="color" id="cAcc"></label></div>
+  <p id="contrast" class="err"></p>
+  <form method="dialog"><button>完成</button></form></dialog>
+<dialog id="helpDlg"><h2>編輯與語法</h2><table>
+<tr><td><code>/</code></td><td>叫出選單：任務、活動、日期、時間、標籤等。可繼續打字篩選</td></tr>
+<tr><td>⠿</td><td>滑到左邊出現。拖曳可移動區塊，子項目會一起走；點一下可轉換、複製、刪除</td></tr>
+<tr><td><code>Tab</code> <code>⇧Tab</code></td><td>縮排、退回。<code>⌥↑</code> <code>⌥↓</code> 可移動目前這一行</td></tr>
+<tr><td><code># 明天</code></td><td>標題是日期時，套用到底下的項目。可用 今天、後天、週五、下週一、12/31、2027-01-05</td></tr>
+<tr><td><code>## 工作</code></td><td>其他標題就是 Sorted³ 的清單名稱</td></tr>
+<tr><td><code>- 09:00-10:30 寫報告</code></td><td>也可寫 <code>09:00 寫報告 90m</code>、<code>1.5h</code>、<code>45分</code></td></tr>
+<tr><td><code>- [活動] 14:00-15:00 會議</code></td><td>行事曆活動，可加 <code>@行事曆名稱</code>、<code>地點:會議室A</code></td></tr>
+<tr><td><code>#標籤</code> <code>@清單</code></td><td>名稱有空格時寫 <code>@"My List"</code></td></tr>
+<tr><td><code>!15</code> <code>!無</code> <code>!鎖定</code></td><td>提前 15 分鐘提醒、不提醒、鎖定時間</td></tr>
+<tr><td>縮排項目</td><td>變成獨立任務「上層：項目」</td></tr>
+<tr><td><code>- [x] 已完成</code></td><td>略過不匯入</td></tr></table>
+<p class="hint">日期、時間、時長與提醒放在項目最前面或最後面。Sorted³ 不接受外部加入備註或子任務，也不能更新已匯入的項目，改過的行會視為新項目。</p>
+<form method="dialog"><button>關閉</button></form></dialog>
+<script src="parser.js"></script><script src="editor.js"></script><script src="app.js"></script><script src="markdown.js"></script><script src="brief.js"></script><script src="kb.js"></script></body></html>

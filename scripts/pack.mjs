@@ -9,11 +9,11 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const { devDependencies } = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
 const icon = path.join(root, 'icon.icns');
 const [out] = await packager({
-  dir: path.join(root, 'app'), out: path.join(root, 'out'), name: '我的工作流', executableName: 'myworkflow',
+  dir: path.join(root, 'app'), out: path.join(root, 'out'), name: '我的工作流',
   platform: 'darwin', arch: process.env.ARCH || 'arm64', electronVersion: devDependencies.electron,
   appBundleId: process.env.BUNDLE_ID || 'io.github.owenlab1121.myworkflow',
   appCategoryType: 'public.app-category.productivity',
-  ...(existsSync(icon) ? { icon } : {}), overwrite: true, prune: false, asar: true
+  ...(existsSync(icon) ? { icon } : {}), overwrite: true, prune: false, asar: false
 });
 if (process.platform === 'darwin') execFileSync('codesign', ['--force', '--deep', '--sign', '-', path.join(out, '我的工作流.app')], { stdio: 'inherit' });
 console.log(out);

@@ -2,13 +2,16 @@
   "name": "myworkflow",
   "version": "2.0.0",
   "private": true,
-  "description": "我的工作流：在本機用 Markdown 安排行程與整理知識庫的 Mac app",
+  "description": "在本機用 Markdown 安排行程、匯入 Sorted³，並以語意搜尋 Obsidian 知識庫的 Mac app",
   "license": "Apache-2.0",
   "repository": "github:owenlab1121/myworkflow",
   "type": "commonjs",
   "scripts": {
-    "bundle": "esbuild editor-src/editor.js --bundle --minify --charset=utf8 --target=chrome140 --legal-comments=eof --outfile=app/editor.js",
-    "start": "npm run bundle && electron app",
+    "setup": "node scripts/fetch-model.mjs && npm run bundle",
+    "bundle": "bash scripts/bundle.sh",
+    "start": "electron app",
+    "test": "node test/parser.test.js && node test/kb-worker.test.js",
+    "test:ui": "node test/editor.ui.js && node test/brief.ui.js && node test/kb.ui.js",
     "pack": "npm run bundle && node scripts/pack.mjs"
   },
   "devDependencies": {
@@ -19,6 +22,9 @@
     "@electron/packager": "20.3.1",
     "electron": "45.8.3",
     "esbuild": "0.28.2",
+    "js-yaml": "5.6.2",
+    "onnxruntime-web": "1.31.1",
+    "opencc-js": "1.4.2",
     "playwright-core": "1.66.1"
   }
 }

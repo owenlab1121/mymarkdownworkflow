@@ -1,0 +1,9 @@
+{
+  "name": "myworkflow",
+  "productName": "我的工作流",
+  "version": "2.0.0",
+  "description": "用 Markdown 寫行程並匯入 Sorted³，查看每日簡報，搜尋 Obsidian 知識庫",
+  "main": "main.js",
+  "license": "Apache-2.0",
+  "private": true
+}

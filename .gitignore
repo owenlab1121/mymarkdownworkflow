@@ -17,3 +17,8 @@ imported.json
 look.json
 *.sqlite
 *.db
+app/kb-worker.js
+app/model/
+app/vendor/
+# 個人設定（複製 defaults.example.json 後自行修改）
+app/defaults.json
