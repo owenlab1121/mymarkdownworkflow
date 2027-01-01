@@ -1,8 +1,8 @@
 # 我的工作流 (myworkflow)
 
-在 Mac 上用 Markdown 安排行程，一鍵匯出到 [Sorted³](https://www.sortedapp.com/) 或 Apple 提醒事項，並以語意搜尋你的 Obsidian 知識庫。
+用 Markdown 安排行程，一鍵匯出到 [Sorted³](https://www.sortedapp.com/)、Apple 提醒事項或行事曆檔，並以語意搜尋你的 Obsidian 知識庫。
 
-*A macOS app (Traditional Chinese UI) for planning in Markdown, sending them to Sorted³ or Apple Reminders, and searching an Obsidian vault with on-device semantic search.*
+*A desktop app for macOS and Windows (Traditional Chinese UI). Plan in Markdown, export to Sorted³, Apple Reminders or an .ics file, and search an Obsidian vault with on-device semantic search.*
 
 ![編輯頁籤與匯出預覽，圖中皆為虛構資料](docs/edit.png)
 
@@ -11,7 +11,7 @@
 ## 功能
 
 - **編輯**：直接看到排版的 Markdown 編輯器，有「/」選單、勾選框、拖曳區塊和多頁面。右側即時預覽匯出結果。
-- **匯出**：可選 Sorted³ 或 Apple 提醒事項。兩邊分開記錄，已送出的項目不會重複匯出。
+- **匯出**：Mac 可選 Sorted³ 或 Apple 提醒事項，Windows 匯出成 `.ics` 行事曆檔。各目的地分開記錄，已送出的項目不會重複匯出。
 - **我的知識庫**：依 `categories` 屬性和標籤瀏覽 Obsidian vault。搜尋同時比對關鍵字與語意，例如搜「保密合約」可找到只寫「NDA」的筆記。
 - **每日簡報**：唯讀顯示 `YYYYMMDD.md` 日記檔中，兩個標記之間的內容。
 - 頁面存成 vault 裡的 Markdown 檔，分類方式參考 [kepano-obsidian](https://github.com/kepano/kepano-obsidian)。
@@ -20,18 +20,21 @@
 
 ## 安裝
 
-目前沒有提供編譯好的版本，請自行建置。預設產生 Apple Silicon 版，需要 macOS 和 Node.js 22 以上。
+目前沒有提供編譯好的版本，請自行建置。需要 macOS 或 Windows，以及 Node.js 22 以上。
 
 ```bash
-git clone https://github.com/owenlab1121/myworkflow.git
-cd myworkflow
+git clone https://github.com/owenlab1121/mymarkdownworkflow.git
+cd mymarkdownworkflow
 npm install
 npm run setup    # 下載語意模型（約 16 MB）並產生程式檔
 npm start        # 直接執行
-npm run pack     # 或打包成 out/ 底下的 .app
+npm run pack     # 或打包成 out/ 底下的 app
 ```
 
-`pack` 使用 ad-hoc 簽章，只適合在自己的電腦上使用。Intel Mac 請用 `ARCH=x64 npm run pack`（未測試）。
+`pack` 會打包目前的系統：Mac 預設是 Apple Silicon 版，Windows 是 x64 版。
+
+- **Mac**：使用 ad-hoc 簽章，只適合在自己的電腦上使用。Intel Mac 請用 `ARCH=x64 npm run pack`（未測試）。
+- **Windows**：沒有簽章，第一次執行會出現 SmartScreen 警告。
 
 第一次開啟後，到「我的知識庫」按「選擇資料夾」選擇 vault。app 會在 vault 的 `Notes/` 寫入你建立的頁面；刪除的頁面會移到 vault 的 `.trash/`。建議先備份 vault。
 
@@ -57,10 +60,14 @@ npm run pack     # 或打包成 out/ 底下的 .app
 - 縮排項目會變成獨立任務「上層：項目」。
 - app 只新增，不會更新已送出的項目；改過的行會視為新項目。
 - **Apple 提醒事項**：標籤、時長和地點會寫在備註，`[活動]` 也會變成提醒事項，不支援 `!鎖定`。找不到同名清單時會新增。未完成的項目若同名，且日期相同或其中一邊沒有日期，就不會重複建立。第一次使用時，macOS 會詢問是否允許控制「提醒事項」。
+- **行事曆檔（.ics）**：存檔後再用 Outlook、Google 日曆等軟體匯入。沒有日期的項目無法匯出，沒寫時長的算 30 分鐘，不支援 `!鎖定`。
 
 ## 設定
 
-知識庫可以在 app 裡選。其他設定寫在 `~/Library/Application Support/myworkflow/config.json`，修改後重新開啟 app：
+知識庫和每日簡報的資料夾可以在 app 裡選。其他設定寫在 `config.json`，修改後重新開啟 app：
+
+- Mac：`~/Library/Application Support/myworkflow/config.json`
+- Windows：`%APPDATA%\myworkflow\config.json`
 
 ```json
 {
@@ -91,7 +98,9 @@ npm test         # 語法解析、索引與搜尋
 npm run test:ui  # 介面測試（會開啟視窗，匯出用假指令代替）
 ```
 
-自動測試在 Linux 上執行並已通過。匯出只用模擬環境測過，還沒有在真的 Mac 上確認 Sorted³ 和提醒事項的結果。
+每次推送都會在 GitHub Actions 的 Windows 和 macOS 上建置、打包並執行測試。Windows 上略過編輯器和提醒事項這兩組介面測試。
+
+匯出到 Sorted³ 和提醒事項只用假指令測過，還沒有確認實際匯入的結果；`.ics` 檔只檢查過內容，還沒有實際匯入行事曆軟體。
 
 要加新的匯出目的地，請在 `app/targets/` 新增一個檔案，並列進 `app/targets/index.js`。需要提供的欄位寫在該檔開頭。
 
