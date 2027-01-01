@@ -1,0 +1,19 @@
+node_modules/
+out/
+dist/
+app/editor.js
+*.zip
+*.tgz
+*.dmg
+.DS_Store
+.env*
+*.log
+# 個人資料：絕不進版本庫
+vault/
+data/
+pages.json
+draft.json
+imported.json
+look.json
+*.sqlite
+*.db
