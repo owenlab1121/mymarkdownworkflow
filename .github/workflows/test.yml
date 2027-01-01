@@ -1,0 +1,51 @@
+name: 測試
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx install-electron
+      - run: npm run setup
+      - name: 語法解析、索引與搜尋
+        run: npm test
+      - name: 知識庫介面
+        if: ${{ !cancelled() }}
+        run: node test/kb.ui.js
+      - name: 每日簡報介面
+        if: ${{ !cancelled() }}
+        run: node test/brief.ui.js
+      - name: 行事曆檔匯出
+        if: ${{ !cancelled() }}
+        run: node test/windows.ui.js
+      - name: 編輯器與提醒事項（假執行檔需要 shebang，Windows 不能跑）
+        if: ${{ !cancelled() && runner.os != 'Windows' }}
+        run: node test/editor.ui.js && node test/targets.ui.js
+      - name: 打包
+        if: ${{ !cancelled() }}
+        run: node scripts/pack.mjs
+      - name: 用打包好的 app 再測一次
+        if: ${{ !cancelled() }}
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then export ELECTRON="$(cygpath -w out/*-win32-*/我的工作流.exe)"; else export ELECTRON="$(echo "$PWD"/out/*/我的工作流.app/Contents/MacOS/我的工作流)"; fi
+          node test/kb.ui.js && node test/windows.ui.js

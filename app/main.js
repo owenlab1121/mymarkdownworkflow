@@ -12,12 +12,13 @@ if (!fs.existsSync(path.join(DATA, 'pages.json')) && !fs.existsSync(path.join(DA
 }
 const store = require('./store.js')(DATA), { read, write } = store;
 const wait = ms => new Promise(r => setTimeout(r, ms));
+const mac = (process.env.SORTED_MD_PLATFORM || process.platform) === 'darwin';
 let win, busy = false;
 
 const run = (cmd, args) => new Promise((ok, no) =>
   execFile(cmd, args, { timeout: 20000 }, (e, out, err) => e ? no(Error(err.trim() || e.message)) : ok(out)));
 
-ipcMain.handle('load', () => ({ pages: store.load(), vault: store.expand(store.config().vault), targets: TARGETS.map(({ id, name, hint, unsupported }) => ({ id, name, hint, unsupported })), sent: Object.fromEntries(TARGETS.map(t => [t.id, read(t.file) || {}])), look: read('look.json') }));
+ipcMain.handle('load', () => ({ pages: store.load(), vault: store.expand(store.config().vault), targets: TARGETS.map(({ id, name, hint, unsupported, needsDate }) => ({ id, name, hint, unsupported, needsDate })), mac, sent: Object.fromEntries(TARGETS.map(t => [t.id, read(t.file) || {}])), look: read('look.json') }));
 // 關閉視窗前也要存好，所以用同步
 ipcMain.on('save', (e, name, data) => {
   try { if (name === 'pages') e.returnValue = store.save(data); else { if (name === 'look') write('look.json', data); e.returnValue = {}; } }
@@ -45,14 +46,17 @@ ipcMain.on('open-obsidian', async (_, rel) => { const v = store.expand(store.con
 ipcMain.handle('import', async (_, id, items) => {
   const t = TARGETS.find(x => x.id === id); if (!t) return { done: 0, had: 0, error: '找不到這個匯出目的地', sent: {} };
   const sent = read(t.file) || {}; if (busy) return { done: 0, had: 0, error: '匯出進行中', sent };
-  busy = true; let done = 0, had = 0, error = null;
+  const save = async (name, text) => {
+    let p = process.env.SORTED_MD_SAVE; if (!p) { const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('downloads'), name) }); if (r.canceled) throw Object.assign(Error('已取消'), { cancel: true }); p = r.filePath; }
+    fs.writeFileSync(p, text); if (!process.env.SORTED_MD_SAVE) shell.showItemInFolder(p); };
+  busy = true; let done = 0, had = 0, error = null, cancel = false;
   const mark = key => { sent[key] = Date.now(); write(t.file, sent); }; // 逐筆記錄，中途失敗也不會重複
-  try { await t.send(items.filter(it => it.force || !sent[it.key]), { run, wait, sent: k => { done++; mark(k); }, exists: k => { had++; mark(k); } }); }
-  catch (e) { error = e.message; }
-  busy = false; return { done, had, error, sent };
+  try { await t.send(items.filter(it => it.force || !sent[it.key]), { run, wait, save, sent: k => { done++; mark(k); }, exists: k => { had++; mark(k); } }); }
+  catch (e) { error = e.message; cancel = !!e.cancel; }
+  busy = false; return { done, had, error, cancel, sent };
 });
 // 每日簡報：唯讀 NotePlan 日記檔中的簡報區塊，不寫入、不另存、不連網
-const brief = store.config().brief, BRIEF = process.env.SORTED_MD_BRIEF || store.expand(brief.dir); // 位置與區塊標記在 config.json 或 defaults.json
+const brief = store.config().brief; let BRIEF = process.env.SORTED_MD_BRIEF || store.expand(brief.dir); // 位置與區塊標記在 config.json 或 defaults.json
 const limit = (p, ms) => Promise.race([p, wait(ms).then(() => { throw Object.assign(Error('timeout'), { code: 'TIMEOUT' }); })]);
 async function readBrief(day) {
   const text = await limit(fs.promises.readFile(path.join(BRIEF, day + '.md'), 'utf8'), 15000);
@@ -62,7 +66,7 @@ async function readBrief(day) {
 }
 // dir：0 只看當天；-1／1 往前／往後找最近一份
 ipcMain.handle('brief', async (_, date, dir = 0) => {
-  const want = String(date).replace(/-/g, ''); if (!/^\d{8}$/.test(want)) return { error: '日期有誤' }; if (!BRIEF) return { error: '還沒設定每日簡報的資料夾。' };
+  const want = String(date).replace(/-/g, ''); if (!/^\d{8}$/.test(want)) return { error: '日期有誤' }; if (!BRIEF) return { error: '還沒設定每日簡報的資料夾。請選擇存放 20270101.md 這類日記檔的資料夾。', pick: true };
   const iso = d => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`;
   try {
     const names = await limit(fs.promises.readdir(BRIEF), 15000), cloud = new Set();
@@ -75,9 +79,13 @@ ipcMain.handle('brief', async (_, date, dir = 0) => {
     }
     return { none: true };
   } catch (e) {
-    return { error: { ENOENT: '找不到 NotePlan 的日記資料夾。', EPERM: 'macOS 不允許讀取 NotePlan 資料夾。請到「系統設定 > 隱私權與安全性 > 檔案與檔案夾」允許這個 app，再重新開啟。',
-      EACCES: '沒有權限讀取 NotePlan 資料夾。', TIMEOUT: '讀取逾時，檔案可能還在從 iCloud 下載。請稍後再重新整理。' }[e.code] || '讀不到簡報：' + e.message };
+    return { pick: ['ENOENT', 'EPERM', 'EACCES', 'ENOTDIR'].includes(e.code), error: { ENOENT: '找不到每日簡報的資料夾。', EPERM: !mac ? '沒有權限讀取每日簡報的資料夾。' : 'macOS 不允許讀取 NotePlan 資料夾。請到「系統設定 > 隱私權與安全性 > 檔案與檔案夾」允許這個 app，再重新開啟。',
+      EACCES: '沒有權限讀取每日簡報的資料夾。', TIMEOUT: '讀取逾時，檔案可能還在從 iCloud 下載。請稍後再重新整理。' }[e.code] || '讀不到簡報：' + e.message };
   }
+});
+ipcMain.handle('choose-brief', async () => {
+  const r = await dialog.showOpenDialog(win, { title: '選擇每日簡報的資料夾', properties: ['openDirectory'] }); if (r.canceled) return false;
+  BRIEF = r.filePaths[0]; store.setConfig({ brief: { ...(read('config.json') || {}).brief, dir: BRIEF } }); return true;
 });
 ipcMain.on('open-link', (_, u) => { if (/^https?:\/\//i.test(u)) shell.openExternal(u); });
 ipcMain.handle('open-file', async () => {
@@ -98,17 +106,17 @@ function create() {
   win.on('closed', () => { win = null; });
 }
 const cmd = (label, id, accelerator) => ({ label, accelerator, click: () => win && win.webContents.send('cmd', id) });
-const mac = process.platform === 'darwin';
 function menu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(mac ? [{ label: '我的工作流', submenu: [{ role: 'about', label: '關於' }, { type: 'separator' }, cmd('外觀設定…', 'look', 'Cmd+,'), { type: 'separator' }, { role: 'hide', label: '隱藏' }, { role: 'hideOthers', label: '隱藏其他' }, { type: 'separator' }, { role: 'quit', label: '結束' }] }] : []),
-    { label: '檔案', submenu: [cmd('新頁面', 'newPage', 'CmdOrCtrl+N'), cmd('開啟 Markdown…', 'open', 'CmdOrCtrl+O'), cmd('匯出', 'import', 'CmdOrCtrl+Return'), { type: 'separator' }, { role: 'close', label: '關閉視窗' }] },
+    { label: '檔案', submenu: [cmd('新頁面', 'newPage', 'CmdOrCtrl+N'), cmd('開啟 Markdown…', 'open', 'CmdOrCtrl+O'), cmd('匯出', 'import', 'CmdOrCtrl+Return'), { type: 'separator' }, { role: 'close', label: '關閉視窗' }, ...(mac ? [] : [{ role: 'quit', label: '結束' }])] },
     { label: '編輯', submenu: [cmd('還原', 'undo', 'CmdOrCtrl+Z'), cmd('重做', 'redo', 'CmdOrCtrl+Shift+Z'), { type: 'separator' }, { role: 'cut', label: '剪下' }, { role: 'copy', label: '拷貝' }, { role: 'paste', label: '貼上' }, { role: 'selectAll', label: '全選' }] },
-    { label: '顯示', submenu: [cmd('編輯', 'tabEdit', 'CmdOrCtrl+1'), cmd('每日簡報', 'tabBrief', 'CmdOrCtrl+2'), cmd('我的知識庫', 'tabKb', 'CmdOrCtrl+3'), cmd('搜尋知識庫', 'find', 'CmdOrCtrl+F'), { type: 'separator' }, cmd('切換原始碼', 'raw', 'CmdOrCtrl+/'), { type: 'separator' }, cmd('放大文字', 'bigger', 'CmdOrCtrl+Plus'), { ...cmd('放大文字', 'bigger', 'CmdOrCtrl+='), visible: false }, cmd('縮小文字', 'smaller', 'CmdOrCtrl+-'), cmd('預設大小', 'reset', 'CmdOrCtrl+0'), { type: 'separator' }, { role: 'togglefullscreen', label: '全螢幕' }] },
+    { label: '顯示', submenu: [cmd('編輯', 'tabEdit', 'CmdOrCtrl+1'), cmd('每日簡報', 'tabBrief', 'CmdOrCtrl+2'), cmd('我的知識庫', 'tabKb', 'CmdOrCtrl+3'), cmd('搜尋知識庫', 'find', 'CmdOrCtrl+F'), { type: 'separator' }, cmd('切換原始碼', 'raw', 'CmdOrCtrl+/'), { type: 'separator' }, cmd('放大文字', 'bigger', 'CmdOrCtrl+Plus'), { ...cmd('放大文字', 'bigger', 'CmdOrCtrl+='), visible: false }, cmd('縮小文字', 'smaller', 'CmdOrCtrl+-'), cmd('預設大小', 'reset', 'CmdOrCtrl+0'), { type: 'separator' }, ...(mac ? [] : [cmd('外觀設定…', 'look', 'Ctrl+,')]), { role: 'togglefullscreen', label: '全螢幕' }] },
     { label: '視窗', submenu: [{ role: 'minimize', label: '縮到最小' }, { role: 'front', label: '全部移到最前' }] },
-    { label: '說明', role: 'help', submenu: [cmd('編輯與語法', 'help'), { label: 'Sorted³ 匯入介面文件', click: () => shell.openExternal('https://www.sortedapp.com/blog/url-scheme') }] }
+    { label: '說明', role: 'help', submenu: [cmd('編輯與語法', 'help'), ...(mac ? [{ label: 'Sorted³ 匯入介面文件', click: () => shell.openExternal('https://www.sortedapp.com/blog/url-scheme') }] : [])] }
   ]));
 }
+app.setAppUserModelId('io.github.owenlab1121.myworkflow'); // Windows 工作列
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (win) { win.restore(); win.focus(); } });

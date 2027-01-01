@@ -12,7 +12,7 @@ function convert({ key, params: p, force }) {
 const explain = m => /-1743|not authori[sz]ed|未獲(得)?授權/i.test(m) ? 'macOS 不允許控制「提醒事項」。請到「系統設定 > 隱私權與安全性 > 自動化」，在「我的工作流」底下打開「提醒事項」，再匯出一次。'
   : /-1712|timed out/i.test(m) ? '「提醒事項」沒有回應，請稍後再匯出一次。' : m.replace(/^.*?execution error: /s, '').trim() || '「提醒事項」匯出失敗';
 module.exports = {
-  id: 'reminders', name: 'Apple 提醒事項', file: 'sent-reminders.json', unsupported: ['lock'], convert,
+  id: 'reminders', name: 'Apple 提醒事項', file: 'sent-reminders.json', platforms: ['darwin'], unsupported: ['lock'], convert,
   hint: '標籤、時長和地點會寫在備註。找不到同名清單時會新增。同名又同日的未完成項目不會重複建立。',
   send(items, { sent, exists }) {
     return new Promise((ok, no) => {

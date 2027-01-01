@@ -1,4 +1,4 @@
-// 下載語意搜尋模型（約 16 MB）到 app/model/，並核對 SHA-256。需要系統的 unzip。
+// 下載語意搜尋模型（約 16 MB）到 app/model/，並核對 SHA-256。解壓縮用系統內建的 unzip（Windows 用 tar）。
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -17,7 +17,9 @@ const out = fileURLToPath(new URL('../app/model/', import.meta.url)), tmp = mkdt
 try {
   const r = await fetch(URL_); if (!r.ok) throw Error(`下載失敗：HTTP ${r.status}`);
   const jar = Buffer.from(await r.arrayBuffer()), file = path.join(tmp, 'model.jar'); check('套件', jar, JAR); writeFileSync(file, jar);
-  execFileSync('unzip', ['-q', file, 'bge-small-zh-v1.5-q.onnx', 'bge-small-zh-v1.5-q-tokenizer.json', '-d', tmp]);
+  const names = ['bge-small-zh-v1.5-q.onnx', 'bge-small-zh-v1.5-q-tokenizer.json'];
+  if (process.platform === 'win32') execFileSync(path.join(process.env.SystemRoot, 'System32', 'tar.exe'), ['-xf', file, '-C', tmp, ...names]); // Windows 內建的 tar 可以解 zip
+  else execFileSync('unzip', ['-q', file, ...names, '-d', tmp]);
   const onnx = readFileSync(path.join(tmp, 'bge-small-zh-v1.5-q.onnx')); check('模型', onnx, ONNX);
   const map = JSON.parse(readFileSync(path.join(tmp, 'bge-small-zh-v1.5-q-tokenizer.json'), 'utf8')).model.vocab;
   const words = []; for (const [w, i] of Object.entries(map)) words[i] = w;

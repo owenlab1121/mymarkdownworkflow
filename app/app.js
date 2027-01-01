@@ -75,7 +75,8 @@ $('clock').onclick = () => { setTab('edit'); ed.focus(); insert($('hm').textCont
 
 /* ---- 編輯與預覽 ---- */
 const say = (s, bad) => { $('msg').textContent = s; $('msg').className = bad ? 'bad' : ''; };
-const pending = () => items.filter(i => !i.done && !i.errors.length && !sent[i.key]);
+const noDate = i => target().needsDate && !i.date;
+const pending = () => items.filter(i => !i.done && !noDate(i) && !i.errors.length && !sent[i.key]);
 const day = k => { if (!k) return '未排日期'; const [y, m, d] = k.split('-').map(Number); return `${k} 週${WK[new Date(y, m - 1, d).getDay()]}`; };
 function render() {
   const r = P.parse(ed.value); items = r.items; const box = $('list'), top = box.scrollTop; box.replaceChildren();
@@ -92,7 +93,7 @@ function render() {
       if (i.type === 'task') i.tags.forEach(t => add('#' + t));
       if (i.earlyAlert) add(i.earlyAlert === 'none' ? '不提醒' : `提前 ${i.earlyAlert} 分`); if (i.lock && i.type === 'task' && !target().unsupported.includes('lock')) add('鎖定');
       if (c.children.length) mid.append(c); i.errors.forEach(e => mid.append(el('div', 'err', `第 ${i.line} 行：${e}`))); row.append(mid);
-      const s = el('div', 's', i.done ? '已完成，略過' : i.errors.length ? '需修正' : sent[i.key] ? '已送出' : '待匯出');
+      const s = el('div', 's', i.done ? '已完成，略過' : i.errors.length ? '需修正' : sent[i.key] ? '已送出' : noDate(i) ? '沒有日期，無法匯出' : '待匯出');
       if (sent[i.key] && !i.done && !i.errors.length) { const b = el('button', '', '再送一次'); b.disabled = busy; b.onclick = () => run([i], true); s.append(b); }
       row.append(s); box.append(row); }); });
   r.notes.forEach(n => box.append(el('p', 'hint', `第 ${n.line} 行：${n.text}`))); box.scrollTop = top;
@@ -106,7 +107,7 @@ async function run(list, force) {
   if (busy || !ready || !list.length) return; const to = target(); busy = true; render(); say(`正在送出 ${list.length} 筆到 ${to.name}…`);
   try {
     const r = await api.import(to.id, list.map(i => ({ key: i.key, params: i.params, force: !!force }))); allSent[to.id] = r.sent; useTarget(); const had = r.had ? `，${r.had} 筆原本就有，沒有重複建立` : '';
-    r.error ? say(`送出 ${r.done} 筆後中斷${had}：${r.error}`, true) : say(`已送出 ${r.done} 筆到 ${to.name}${had}`);
+    r.cancel ? say('已取消匯出') : r.error ? say(`送出 ${r.done} 筆後中斷${had}：${r.error}`, true) : say(`已送出 ${r.done} 筆到 ${to.name}${had}`);
   } catch (e) { say('匯出失敗：' + e.message, true); }
   busy = false; render();
 }
@@ -158,6 +159,11 @@ function setTab(t) {
 $('tabEdit').onclick = CMDtab('edit'); $('tabBrief').onclick = CMDtab('brief'); $('tabKb').onclick = CMDtab('kb');
 function CMDtab(t) { return () => setTab(t); }
 async function openFile() { const t = await api.openFile(); if (t == null) return; addPage(t.name, t.text.replace(/\r\n?/g, '\n')); ed.focus(); }
+function winKeys() { // Windows 的按鍵名稱
+  const t = s => s.replace(/⌘ ?/g, 'Ctrl+').replace(/⌥/g, 'Alt+').replace(/⇧/g, 'Shift+');
+  document.querySelectorAll('[title]').forEach(e => { e.title = t(e.title); }); document.querySelectorAll('#helpDlg code').forEach(e => { e.textContent = t(e.textContent); });
+  document.querySelectorAll('.mac').forEach(e => { e.hidden = true; }); document.querySelectorAll('.win').forEach(e => { e.hidden = false; });
+}
 const modal = d => d.open || d.showModal();
 const CMD = { look: () => modal($('lookDlg')), help: () => modal($('helpDlg')), open: openFile, import: () => tab !== 'edit' || document.querySelector('dialog[open]') || run(pending()),
   bigger: () => setLook({ size: look.size + 1 }), smaller: () => setLook({ size: look.size - 1 }), reset: () => setLook({ size: 15 }), undo: () => ed.undo(), redo: () => ed.redo(),
@@ -166,5 +172,5 @@ const CMD = { look: () => modal($('lookDlg')), help: () => modal($('helpDlg')), 
 api.onCommand(id => CMD[id]()); $('look').onclick = CMD.look; $('help').onclick = CMD.help; $('file').onclick = openFile; $('go').onclick = CMD.import; $('raw').onclick = CMD.raw;
 
 paint();
-api.load().then(s => { allSent = s.sent; targets = s.targets; $('dest').replaceChildren(...targets.map(t => { const o = el('option', '', t.name); o.value = t.id; return o; })); if (s.look) { Object.assign(look, s.look); if (!(look.theme in THEMES) && look.theme !== '自訂') look.theme = '跟隨系統'; }
+api.load().then(s => { allSent = s.sent; targets = s.targets; if (!s.mac) winKeys(); $('dest').replaceChildren(...targets.map(t => { const o = el('option', '', t.name); o.value = t.id; return o; })); if (s.look) { Object.assign(look, s.look); if (!(look.theme in THEMES) && look.theme !== '自訂') look.theme = '跟隨系統'; }
   usePages(s.pages); setTab('edit'); vaultDir = s.vault; useTarget(); render(); paint(); tick(); });

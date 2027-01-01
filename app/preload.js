@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('api', {
   import: (target, items) => ipc.invoke('import', target, items),
   openFile: () => ipc.invoke('open-file'),
   brief: (date, dir) => ipc.invoke('brief', date, dir),
+  chooseBrief: () => ipc.invoke('choose-brief'),
   openLink: u => ipc.send('open-link', u),
   refreshPages: () => ipc.invoke('refresh-pages'),
   kb: (op, args) => ipc.invoke('kb', op, args),

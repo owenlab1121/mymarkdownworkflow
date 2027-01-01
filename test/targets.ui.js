@@ -15,7 +15,7 @@ return {reminders:{whose:()=>({name:()=>open().map(i=>i.name),dueDate:()=>open()
 (0,eval)(process.argv[5]+';run')([process.argv[6]]);
 `,{mode:0o755});
 const db=()=>JSON.parse(fs.readFileSync(DB)),by=n=>db().items.filter(i=>i.name===n);
-const launch=()=>_electron.launch({executablePath:E.electron,args:['--no-sandbox',S],env:{...process.env,SORTED_MD_OPEN:'/bin/true',SORTED_MD_GAP:'5',SORTED_MD_OSASCRIPT:F,SORTED_MD_DATA:D,SORTED_MD_OLD:E.tmp+'/none'}});
+const launch=()=>_electron.launch({executablePath:E.electron,args:['--no-sandbox',S],env:{SORTED_MD_PLATFORM:'darwin',...process.env,SORTED_MD_OPEN:'/bin/true',SORTED_MD_GAP:'5',SORTED_MD_OSASCRIPT:F,SORTED_MD_DATA:D,SORTED_MD_OLD:E.tmp+'/none'}});
 (async()=>{let a=await launch(),p=await a.firstWindow();const errs=[];p.on('pageerror',e=>errs.push(e.stack));await p.waitForTimeout(900);const T=s=>p.textContent(s);
 const load=t=>p.evaluate(t=>{ed.load(t);changed()},t),go=async()=>{await p.click('#go');await p.waitForFunction(()=>!busy&&$('msg').textContent&&!/正在送出/.test($('msg').textContent));return T('#msg')};
 await load('- 舊的\n');A.equal(await T('#go'),'匯出');await p.selectOption('#dest','reminders');A.equal(await T('#go'),'匯出 1 筆');console.log('ok 各目的地分開記錄');

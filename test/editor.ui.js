@@ -5,7 +5,7 @@ fs.rmSync(D,{recursive:true,force:true});fs.rmSync(O,{force:true});fs.mkdirSync(
 fs.writeFileSync(E.tmp+'/open2','#!/bin/bash\nprintf "%s\\n" "$*" >> '+O+'\ncase "$*" in *FAIL*) echo boom >&2; exit 1;; esac\n',{mode:0o755});
 // 1.0.0 的草稿與外觀要能沿用
 fs.writeFileSync(D+'/draft.json',JSON.stringify({text:'## 12/31\n\n- 安排樣品，下週一要用\n- '}));fs.writeFileSync(D+'/look.json',JSON.stringify({size:16,theme:'櫻粉',custom:null}));
-fs.writeFileSync(D+'/config.json',JSON.stringify({vault:'',brief:{start:'<!-- brief:demo:start',end:'<!-- brief:demo:end'}}));const launch=()=>_electron.launch({executablePath:E.electron,args:['--no-sandbox',S],env:{...process.env,SORTED_MD_OPEN:E.tmp+'/open2',SORTED_MD_GAP:'10',SORTED_MD_DATA:D,TZ:'Asia/Taipei'}});
+fs.writeFileSync(D+'/config.json',JSON.stringify({vault:'',brief:{start:'<!-- brief:demo:start',end:'<!-- brief:demo:end'}}));const launch=()=>_electron.launch({executablePath:E.electron,args:['--no-sandbox',S],env:{SORTED_MD_PLATFORM:'darwin',...process.env,SORTED_MD_OPEN:E.tmp+'/open2',SORTED_MD_GAP:'10',SORTED_MD_DATA:D,TZ:'Asia/Taipei'}});
 const op=()=>fs.existsSync(O)?fs.readFileSync(O,'utf8').split('\n').filter(l=>l.includes('sorted://')):[];
 (async()=>{let a=await launch(),p=await a.firstWindow();const errs=[];p.on('pageerror',e=>errs.push(e.stack));p.on('console',m=>m.type()=='error'&&errs.push(m.text()));
 await p.waitForTimeout(900);const V=()=>p.evaluate(()=>ed.value),T=s=>p.textContent(s);const K=p.keyboard;

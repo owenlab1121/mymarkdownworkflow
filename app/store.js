@@ -3,8 +3,8 @@ const fs = require('fs'), path = require('path'), os = require('os');
 const CAT = 'Workflows', HEAD = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---[ \t]*\r?\n(?:[ \t]*\r?\n)?/;
 const pad = n => String(n).padStart(2, '0');
 const today = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const expand = p => p ? p.replace(/^~(?=$|\/)/, os.homedir()) : '';
-const clean = t => t.normalize('NFC').replace(/[\\/:*?"<>|#^[\]\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '').slice(0, 80).trim() || '未命名';
+const expand = p => p ? p.replace(/^~(?=$|[\/\\])/, os.homedir()) : '';
+const clean = t => t.normalize('NFC').replace(/[\\/:*?"<>|#^[\]\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '').slice(0, 80).trim().replace(/^(con|prn|aux|nul|com\d|lpt\d)(?=$|\.| )/i, '_$1') || '未命名'; // 最後一段：Windows 保留的檔名
 const newHead = () => `---\ncategories:\n  - "[[${CAT}]]"\ncreated: ${today()}\n---\n\n`;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -14,7 +14,8 @@ module.exports = function (base) {
     try { return JSON.parse(fs.readFileSync(file(name), 'utf8')); }
     catch (e) { if (e.code !== 'ENOENT') try { fs.copyFileSync(file(name), file(name + '.bad')); } catch {} return null; } // 壞掉的檔案留一份
   }
-  function put(p, text) { const t = path.join(path.dirname(p), `.${path.basename(p)}.tmp`); fs.writeFileSync(t, text); fs.renameSync(t, p); }
+  function put(p, text) { const t = path.join(path.dirname(p), `.${path.basename(p)}.tmp`); fs.writeFileSync(t, text); for (let i = 0; ; i++) try { return fs.renameSync(t, p); } catch (e) { // Windows：檔案正被 Obsidian 或防毒軟體讀取時會失敗，稍等再試
+    if (i > 4 || !['EPERM', 'EACCES', 'EBUSY'].includes(e.code)) { try { fs.unlinkSync(t); } catch {} throw e; } Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 40); } }
   function write(name, data) { fs.mkdirSync(base, { recursive: true }); put(file(name), JSON.stringify(data, null, 1)); }
   let defaults = {}; try { defaults = JSON.parse(fs.readFileSync(path.join(__dirname, 'defaults.json'), 'utf8')); } catch {}
   const config = () => ({ vault: '', pagesDir: 'Notes', ...defaults, ...read('config.json'), brief: { dir: '', start: '<!-- brief:start', end: '<!-- brief:end', ...defaults.brief, ...(read('config.json') || {}).brief } });

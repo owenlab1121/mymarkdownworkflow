@@ -86,7 +86,7 @@ async function walk(dir, out = []) {
 let scanning = null, again = false;
 function scan() { if (scanning) { again = true; return scanning; } const g = gen; return scanning = (async () => { do { again = false; await scanOnce(g); } while (again && g === gen); })().finally(() => { scanning = null; }); }
 async function scanOnce(g) {
-  let files; try { files = await walk(vault); scanError = ''; } catch (e) { scanError = { ENOENT: '找不到知識庫資料夾。', EPERM: 'macOS 不允許讀取知識庫資料夾。請到「系統設定 > 隱私權與安全性 > 檔案與檔案夾」允許這個 app。', EACCES: '沒有權限讀取知識庫資料夾。' }[e.code] || e.message; emit(status()); return; }
+  let files; try { files = await walk(vault); scanError = ''; } catch (e) { scanError = { ENOENT: '找不到知識庫資料夾。', EPERM: process.platform !== 'darwin' ? '沒有權限讀取知識庫資料夾。' : 'macOS 不允許讀取知識庫資料夾。請到「系統設定 > 隱私權與安全性 > 檔案與檔案夾」允許這個 app。', EACCES: '沒有權限讀取知識庫資料夾。' }[e.code] || e.message; emit(status()); return; }
   const seen = new Set(); let changed = false, failed = 0;
   for (let i = 0; i < files.length; i += 16) { if (g !== gen) return;
     await Promise.all(files.slice(i, i + 16).map(async p => { const rel = path.relative(vault, p).split(path.sep).join('/').normalize('NFC'); seen.add(rel);
