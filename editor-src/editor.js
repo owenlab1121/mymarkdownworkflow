@@ -1,5 +1,5 @@
 // Notion 式編輯器：內容永遠是純 Markdown 文字，這裡只改變「看起來」與「怎麼輸入」。
-import { EditorState, Compartment, Prec, Transaction } from '@codemirror/state';
+import { EditorState, Compartment, Facet, Prec, Transaction } from '@codemirror/state';
 import { EditorView, ViewPlugin, Decoration, WidgetType, keymap, drawSelection, placeholder, gutter, GutterMarker } from '@codemirror/view';
 import { history, historyKeymap, defaultKeymap, undo, redo, moveLineUp, moveLineDown } from '@codemirror/commands';
 import { autocompletion, startCompletion, pickedCompletion, closeCompletion } from '@codemirror/autocomplete';
@@ -12,11 +12,14 @@ const itemOf = text => { const m = text.match(ITEM); return m && (m[3] === undef
 const bodyOf = text => text.replace(HEAD, '').slice(HEAD.test(text) ? 0 : (itemOf(text) || [text.match(/^\s*/)[0]])[0].length);
 
 /* ---- 排版顯示 ---- */
+const Prose = Facet.define({ combine: v => v.some(Boolean) }); // 日記：一般文章，不是任務清單
+const INLINE = [[/(\*\*)([^*\s](?:[^*]*[^*\s])?)\*\*/g, 'b'], [/(~~)([^~]+)~~/g, 's'], [/(`)([^`]+)`/g, 'c'], [/(?<![*\w])(\*)([^*\s](?:[^*]*[^*\s])?)\*(?!\*)/g, 'i']];
 class Box extends WidgetType {
   constructor(kind, label) { super(); this.kind = kind; this.label = label; }
   eq(o) { return o.kind === this.kind && o.label === this.label; }
   toDOM(view) {
     const e = document.createElement('span'); e.className = 'md-box md-' + this.kind;
+    if (this.kind === 'bullet') { e.textContent = '•'; return e; }
     if (this.kind === 'event') { e.textContent = '活動'; return e; }
     e.setAttribute('role', 'checkbox'); e.setAttribute('aria-checked', this.kind === 'done'); e.setAttribute('aria-label', '完成');
     e.onmousedown = ev => { ev.preventDefault(); toggle(view, view.state.doc.lineAt(view.posAtDOM(e))); };
@@ -32,7 +35,7 @@ function toggle(view, line) {
 const TOKENS = [[/(^|\s)(#[^\s#]+)/g, 'tag'], [/(^|\s)(@(?:"[^"]+"|[^\s"]+))/g, 'list'], [/(^|\s)(![0-9]+|!無|!none|!鎖定|!lock)(?=\s|$)/gi, 'alert'],
   [/(^|\s)(\d{1,2}[:：]\d{2}(?:[-–—~～]\d{1,2}[:：]\d{2})?)(?=\s|$)/g, 'time'], [/(^|\s)(\d{4}-\d{1,2}-\d{1,2})(?=\s|$)/g, 'time']];
 function decorate(view) {
-  const deco = [], atoms = [], add = (f, t, d) => deco.push(d.range(f, t)), st = view.state;
+  const deco = [], atoms = [], add = (f, t, d) => deco.push(d.range(f, t)), st = view.state, prose = st.facet(Prose);
   for (const { from, to } of view.visibleRanges) for (let p = from; p <= to;) {
     const line = st.doc.lineAt(p), h = line.text.match(HEAD), it = !h && itemOf(line.text); p = line.to + 1;
     let start = 0;
@@ -41,11 +44,14 @@ function decorate(view) {
       const active = view.hasFocus && st.selection.ranges.some(r => r.from <= line.to && r.to >= line.from);
       add(line.from, line.from + start, active ? Decoration.mark({ class: 'md-dim' }) : Decoration.replace({}));
     } else if (it) {
-      start = it[0].length; const k = it[3] || '', kind = /^x$/i.test(k) ? 'done' : /活動|e/i.test(k) ? 'event' : 'todo';
+      start = it[0].length; const k = it[3] || '', kind = prose && it[3] === undefined ? 'bullet' : /^x$/i.test(k) ? 'done' : /活動|e/i.test(k) ? 'event' : 'todo';
       add(line.from, line.from, Decoration.line({ class: 'md-item' + (kind === 'done' ? ' md-isdone' : ''), attributes: { style: `--in:${Math.min(indentOf(line.text), 24) / 2}` } }));
       const w = Decoration.replace({ widget: new Box(kind) }).range(line.from, line.from + start); deco.push(w); atoms.push(w);
-    } else if (line.text.trim()) add(line.from, line.from, Decoration.line({ class: 'md-plain', attributes: { title: '不是任務，不會匯出' } }));
-    if (it) for (const [re, c] of TOKENS) for (const m of line.text.slice(start).matchAll(re)) {
+    } else if (prose) { if (/^\s*>/.test(line.text)) add(line.from, line.from, Decoration.line({ class: 'md-quote' })); } else if (line.text.trim()) add(line.from, line.from, Decoration.line({ class: 'md-plain', attributes: { title: '不是任務，不會匯出' } }));
+    if (prose) { const on = view.hasFocus && st.selection.ranges.some(r => r.from <= line.to && r.to >= line.from), used = [];
+      for (const [re, c] of INLINE) for (const m of line.text.slice(start).matchAll(re)) { const a = line.from + start + m.index, b = a + m[0].length, n = m[1].length; if (used.some(([x, y]) => a < y && b > x)) continue; used.push([a, b]);
+        add(a + n, b - n, Decoration.mark({ class: 'md-i-' + c })); for (const [x, y] of [[a, a + n], [b - n, b]]) add(x, y, on ? Decoration.mark({ class: 'md-dim' }) : Decoration.replace({})); } }
+    else if (it) for (const [re, c] of TOKENS) for (const m of line.text.slice(start).matchAll(re)) {
       const a = line.from + start + m.index + m[1].length; add(a, a + m[2].length, Decoration.mark({ class: 'md-tok md-t-' + c })); }
   }
   return { deco: Decoration.set(deco, true), atoms: Decoration.set(atoms, true) };
@@ -199,10 +205,10 @@ const handles = gutter({ class: 'md-grips', lineMarker: (v, l) => gripFor(v.stat
     addEventListener('mousemove', mv); addEventListener('mouseup', up); addEventListener('keydown', key, true); return true; } } });
 
 /* ---- 對外介面 ---- */
-function create(parent, onChange) {
+function create(parent, onChange, opts = {}) {
   const mode = new Compartment(), rich = [pretty, handles, snap, richKeys];
   const state = doc => EditorState.create({ doc, extensions: [
-    history(), drawSelection(), EditorView.lineWrapping, bracket, placeholder('輸入「/」叫出選單，或用「- 」開始寫任務'), mode.of(raw ? [] : rich),
+    history(), drawSelection(), EditorView.lineWrapping, bracket, Prose.of(!!opts.prose), placeholder(opts.placeholder || '輸入「/」叫出選單，或用「- 」開始寫任務'), mode.of(raw ? [] : rich),
     autocompletion({ override: [slash], icons: false, interactionDelay: 0, tooltipClass: () => 'md-slash', maxRenderedOptions: 30 }),
     Prec.high(keymap.of([{ key: 'Enter', run: enter }, { key: 'Backspace', run: backspace }, { key: 'Tab', run: shift(1), shift: shift(-1) }, { key: 'Alt-ArrowUp', run: moveLineUp }, { key: 'Alt-ArrowDown', run: moveLineDown }])),
     keymap.of([...historyKeymap, ...defaultKeymap.filter(k => k.key !== 'Mod-Enter')]),

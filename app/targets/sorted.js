@@ -4,7 +4,7 @@ const GAP = +(process.env.SORTED_MD_GAP ?? 700);
 const FIELDS = ['title', 'type', 'date', 'duration', 'earlyAlert', 'list', 'tags', 'lock', 'calendar', 'location'];
 const url = p => 'sorted://x-callback-url/add?' + FIELDS.filter(k => p[k]).map(k => `${k}=${encodeURIComponent(String(p[k]))}`).join('&');
 module.exports = {
-  id: 'sorted', name: 'Sorted³', file: 'imported.json', platforms: ['darwin'], unsupported: [], hint: '',
+  id: 'sorted', name: 'Sorted³', file: 'imported.json', platforms: ['darwin'], unsupported: [], hint: '', options: [{ key: 'list', label: '沒寫清單時放到' }],
   async send(items, { run, wait, sent }) {
     const open = (...a) => run(OPEN, ['-g', '-b', BUNDLE, ...a]);
     try {

@@ -1,8 +1,8 @@
 {
   "name": "myworkflow",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
-  "description": "在本機用 Markdown 安排行程、匯出到 Sorted³、Apple 提醒事項或行事曆檔，並以語意搜尋 Obsidian 知識庫的桌面 app",
+  "description": "在本機用 Markdown 安排行程、寫日記、記帳，匯出到提醒軟體或行事曆，並以語意搜尋 Obsidian 知識庫的桌面 app",
   "license": "Apache-2.0",
   "repository": "github:owenlab1121/mymarkdownworkflow",
   "type": "commonjs",
@@ -10,8 +10,8 @@
     "setup": "node scripts/fetch-model.mjs && npm run bundle",
     "bundle": "node scripts/bundle.mjs",
     "start": "electron app",
-    "test": "node test/parser.test.js && node test/kb-worker.test.js",
-    "test:ui": "node test/editor.ui.js && node test/brief.ui.js && node test/kb.ui.js && node test/targets.ui.js && node test/windows.ui.js",
+    "test": "node test/parser.test.js && node test/ledger.test.js && node test/kb-worker.test.js",
+    "test:ui": "node test/editor.ui.js && node test/brief.ui.js && node test/kb.ui.js && node test/targets.ui.js && node test/windows.ui.js && node test/daily.ui.js",
     "pack": "npm run bundle && node scripts/pack.mjs"
   },
   "devDependencies": {

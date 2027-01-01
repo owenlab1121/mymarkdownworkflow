@@ -21,7 +21,7 @@ function paint() {
   r.style.setProperty('--bg', bg); r.style.setProperty('--ink', ink); r.style.setProperty('--acc', acc);
   r.style.setProperty('--on', ratio(acc, '#ffffff') >= ratio(acc, '#101010') ? '#ffffff' : '#101010');
   r.classList.toggle('dark', lum(bg) < .18); r.style.fontSize = look.size + 'px';
-  if (isRaw !== !!look.raw) { isRaw = !!look.raw; ed.setRaw(isRaw); $('raw').setAttribute('aria-pressed', isRaw); }
+  if (isRaw !== !!look.raw) { isRaw = !!look.raw; ed.setRaw(isRaw); if (window.diaryReady) Diary.setRaw(isRaw); $('raw').setAttribute('aria-pressed', isRaw); }
   $('size').value = look.size; $('sizeOut').textContent = look.size;
   $('cBg').value = bg; $('cInk').value = ink; $('cAcc').value = acc;
   $('contrast').textContent = ratio(bg, ink) < 4.5 ? '文字和背景太接近，可能不易閱讀。' : ratio(bg, acc) < 3 ? '強調色和背景太接近，日期標題可能不易閱讀。' : '';
@@ -31,7 +31,7 @@ function paint() {
     if (n === look.theme) b.style.borderColor = c[2]; b.setAttribute('aria-pressed', n === look.theme);
     b.onclick = () => setLook({ theme: n }); return b; }));
 }
-function setLook(o) { Object.assign(look, o); look.size = Math.min(26, Math.max(12, look.size)); paint(); const r = api.save('look', look); if (r.error) say('外觀設定未儲存：' + r.error, true); }
+function setLook(o) { Object.assign(look, o); look.size = Math.min(26, Math.max(12, look.size)); paint(); const s = document.documentElement.style; look.vars = Object.fromEntries(['bg', 'ink', 'acc', 'on'].map(k => [k, s.getPropertyValue('--' + k)])); const r = api.save('look', look); if (r.error) say('外觀設定未儲存：' + r.error, true); }
 sysDark.onchange = paint;
 $('size').oninput = () => setLook({ size: +$('size').value });
 ['cBg', 'cInk', 'cAcc'].forEach(i => $(i).oninput = () => setLook({ theme: '自訂', custom: [$('cBg').value, $('cInk').value, $('cAcc').value] }));
@@ -46,10 +46,10 @@ function tick() {
 function calendar() {
   const y = view.getFullYear(), m = view.getMonth(), g = $('grid'); $('month').textContent = `${y}年${m + 1}月`;
   g.replaceChildren(...[...WK].map(w => el('span', '', w)));
-  const has = new Set(items.map(i => i.date)), start = 1 - new Date(y, m, 1).getDay(), rows = Math.ceil((new Date(y, m + 1, 0).getDate() + 1 - start) / 7);
+  const has = tab === 'diary' ? { has: Diary.has } : new Set(items.map(i => i.date)), start = 1 - new Date(y, m, 1).getDay(), rows = Math.ceil((new Date(y, m + 1, 0).getDate() + 1 - start) / 7);
   for (let i = 0; i < rows * 7; i++) {
     const d = new Date(y, m, start + i), k = iso(d), b = el('button', (d.getMonth() !== m ? 'out ' : '') + (k === lastDay ? 'now ' : '') + (has.has(k) ? 'has' : ''), d.getDate());
-    b.setAttribute('aria-label', k + (has.has(k) ? '，有項目' : '')); b.onclick = () => { if (tab === 'brief') return showBrief(k); setTab('edit'); goDay(k); }; g.append(b);
+    b.setAttribute('aria-label', k + (has.has(k) ? tab === 'diary' ? '，有日記' : '，有項目' : '')); b.onclick = () => { if (tab === 'brief') return showBrief(k); if (tab === 'diary') return Diary.open(k); if (tab === 'book') return Book.at(k); setTab('edit'); goDay(k); }; g.append(b);
   }
 }
 const insert = t => ed.insert(t);
@@ -69,14 +69,14 @@ function goDay(k, text = '') {
     const p = lines.slice(0, end).join('\n').length; ed.caret(p); insert((/^\s*[-*+]\s+$/.test(lines[end - 1]) ? '' : '\n- ') + text);
   }
 }
-const month = n => { view = new Date(view.getFullYear(), view.getMonth() + n, 1); calendar(); };
-$('prev').onclick = () => month(-1); $('next').onclick = () => month(1); $('month').onclick = () => { view = new Date(); calendar(); };
+const month = n => { view = new Date(view.getFullYear(), view.getMonth() + n, 1); calendar(); if (tab === 'diary') Diary.month(iso(view).slice(0, 7)); };
+$('prev').onclick = () => month(-1); $('next').onclick = () => month(1); $('month').onclick = () => { view = new Date(); month(0); };
 $('clock').onclick = () => { setTab('edit'); ed.focus(); insert($('hm').textContent + ' '); };
 
 /* ---- 編輯與預覽 ---- */
 const say = (s, bad) => { $('msg').textContent = s; $('msg').className = bad ? 'bad' : ''; };
 const noDate = i => target().needsDate && !i.date;
-const pending = () => items.filter(i => !i.done && !noDate(i) && !i.errors.length && !sent[i.key]);
+const pending = () => !target().id ? [] : items.filter(i => !i.done && !noDate(i) && !i.errors.length && !sent[i.key]);
 const day = k => { if (!k) return '未排日期'; const [y, m, d] = k.split('-').map(Number); return `${k} 週${WK[new Date(y, m - 1, d).getDay()]}`; };
 function render() {
   const r = P.parse(ed.value); items = r.items; const box = $('list'), top = box.scrollTop; box.replaceChildren();
@@ -100,8 +100,8 @@ function render() {
   const n = pending().length; $('go').textContent = busy ? '匯出中…' : n ? `匯出 ${n} 筆` : '匯出'; $('go').disabled = busy || !n || !ready; $('dest').disabled = busy;
   calendar();
 }
-const target = () => targets.find(t => t.id === look.dest) || targets[0] || { unsupported: [] };
-function useTarget() { const t = target(); sent = allSent[t.id] || {}; $('dest').value = t.id; $('dest').title = t.hint; }
+const target = () => targets.find(t => t.id === look.dest && !t.off) || targets.find(t => !t.off) || { unsupported: [] };
+function useTarget() { const t = target(); sent = allSent[t.id] || {}; $('dest').value = t.id || ''; $('dest').title = t.hint || ''; $('dest').hidden = !t.id; }
 $('dest').onchange = () => { setLook({ dest: $('dest').value }); useTarget(); say(target().hint); render(); };
 async function run(list, force) {
   if (busy || !ready || !list.length) return; const to = target(); busy = true; render(); say(`正在送出 ${list.length} 筆到 ${to.name}…`);
@@ -153,10 +153,10 @@ $('title').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && e.keyCo
 /* ---- 頁籤 ---- */
 function setTab(t) {
   const was = tab; tab = t;
-  for (const [id, k] of [['Edit', 'edit'], ['Brief', 'brief'], ['Kb', 'kb']]) { $('view' + id).hidden = t !== k; $('tab' + id).setAttribute('aria-selected', t === k); }
-  if (was !== t) { if (t === 'brief') openBrief(); if (t === 'kb') openKb(); }
+  for (const [id, k] of [['Edit', 'edit'], ['Brief', 'brief'], ['Kb', 'kb'], ['Diary', 'diary'], ['Book', 'book']]) { $('view' + id).hidden = t !== k; $('tab' + id).setAttribute('aria-selected', t === k); }
+  if (was !== t) { if (was === 'diary') Diary.flush(); calendar(); if (t === 'diary') Diary.show(); if (t === 'book') Book.show(); if (t === 'brief') openBrief(); if (t === 'kb') openKb(); }
 }
-$('tabEdit').onclick = CMDtab('edit'); $('tabBrief').onclick = CMDtab('brief'); $('tabKb').onclick = CMDtab('kb');
+$('tabEdit').onclick = CMDtab('edit'); $('tabBrief').onclick = CMDtab('brief'); $('tabKb').onclick = CMDtab('kb'); $('tabDiary').onclick = CMDtab('diary'); $('tabBook').onclick = CMDtab('book');
 function CMDtab(t) { return () => setTab(t); }
 async function openFile() { const t = await api.openFile(); if (t == null) return; addPage(t.name, t.text.replace(/\r\n?/g, '\n')); ed.focus(); }
 function winKeys() { // Windows 的按鍵名稱
@@ -166,11 +166,11 @@ function winKeys() { // Windows 的按鍵名稱
 }
 const modal = d => d.open || d.showModal();
 const CMD = { look: () => modal($('lookDlg')), help: () => modal($('helpDlg')), open: openFile, import: () => tab !== 'edit' || document.querySelector('dialog[open]') || run(pending()),
-  bigger: () => setLook({ size: look.size + 1 }), smaller: () => setLook({ size: look.size - 1 }), reset: () => setLook({ size: 15 }), undo: () => ed.undo(), redo: () => ed.redo(),
-  newPage: () => addPage(), tabEdit: () => setTab('edit'), tabBrief: () => setTab('brief'), tabKb: () => setTab('kb'), find: () => { setTab('kb'); $('kq').focus(); $('kq').select(); },
-  raw: () => { setLook({ raw: !look.raw }); ed.focus(); } };
+  bigger: () => setLook({ size: look.size + 1 }), smaller: () => setLook({ size: look.size - 1 }), reset: () => setLook({ size: 15 }), undo: () => (tab === 'diary' ? Diary.box : ed).undo(), redo: () => (tab === 'diary' ? Diary.box : ed).redo(),
+  newPage: () => addPage(), tabEdit: () => setTab('edit'), tabBrief: () => setTab('brief'), tabKb: () => setTab('kb'), tabDiary: () => setTab('diary'), tabBook: () => setTab('book'), find: () => { setTab('kb'); $('kq').focus(); $('kq').select(); },
+  raw: () => { setLook({ raw: !look.raw }); (tab === 'diary' ? Diary.box : ed).focus(); } };
 api.onCommand(id => CMD[id]()); $('look').onclick = CMD.look; $('help').onclick = CMD.help; $('file').onclick = openFile; $('go').onclick = CMD.import; $('raw').onclick = CMD.raw;
 
 paint();
-api.load().then(s => { allSent = s.sent; targets = s.targets; if (!s.mac) winKeys(); $('dest').replaceChildren(...targets.map(t => { const o = el('option', '', t.name); o.value = t.id; return o; })); if (s.look) { Object.assign(look, s.look); if (!(look.theme in THEMES) && look.theme !== '自訂') look.theme = '跟隨系統'; }
+Promise.all([api.load(), new Promise(r => addEventListener('DOMContentLoaded', r))]).then(([s]) => { allSent = s.sent; targets = s.targets; if (!s.mac) winKeys(); takeTargets({ targets: s.targets, sent: s.sent }); if (s.look) { Object.assign(look, s.look); if (!(look.theme in THEMES) && look.theme !== '自訂') look.theme = '跟隨系統'; }
   usePages(s.pages); setTab('edit'); vaultDir = s.vault; useTarget(); render(); paint(); tick(); });

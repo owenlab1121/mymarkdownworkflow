@@ -15,6 +15,11 @@ pages.json
 draft.json
 imported.json
 look.json
+ledger.json
+ledger-backup/
+lock.json
+*.xlsx
+*.xlsm
 *.sqlite
 *.db
 app/kb-worker.js

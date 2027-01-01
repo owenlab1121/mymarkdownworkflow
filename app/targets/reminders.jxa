@@ -14,8 +14,8 @@ function run(argv) {
       let list = app.defaultList;
       if (it.list) {
         const all = app.lists.name(), i = all.findIndex(n => norm(n) === norm(it.list));
-        if (i < 0) app.lists.push(app.List({ name: it.list }));
-        list = app.lists.byName(i < 0 ? it.list : all[i]);
+        if (i < 0 && !it.keep) app.lists.push(app.List({ name: it.list }));
+        if (i >= 0 || !it.keep) list = app.lists.byName(i < 0 ? it.list : all[i]);
       }
       const p = { name: it.name }; if (it.body) p.body = it.body;
       let due = null;

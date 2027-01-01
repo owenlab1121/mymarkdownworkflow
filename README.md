@@ -1,22 +1,27 @@
 # 我的工作流 (myworkflow)
 
-用 Markdown 安排行程，一鍵匯出到 [Sorted³](https://www.sortedapp.com/)、Apple 提醒事項或行事曆檔，並以語意搜尋你的 Obsidian 知識庫。
+用 Markdown 安排行程，一鍵匯出到 [Sorted³](https://www.sortedapp.com/)、Apple 提醒事項或行事曆檔，並以語意搜尋你的 Obsidian 知識庫。也能寫心情日記和記帳。
 
-*A desktop app for macOS and Windows (Traditional Chinese UI). Plan in Markdown, export to Sorted³, Apple Reminders or an .ics file, and search an Obsidian vault with on-device semantic search.*
+*A desktop app for macOS and Windows (Traditional Chinese UI). Plan in Markdown, export to Sorted³, Apple Reminders or an .ics file, search an Obsidian vault with on-device semantic search, and keep a mood diary and a simple ledger.*
 
 ![編輯頁籤與匯出預覽，圖中皆為虛構資料](docs/edit.png)
 
 ![我的知識庫頁籤，圖中皆為虛構資料](docs/screenshot.png)
 
+![記帳頁籤，圖中皆為虛構資料](docs/ledger.png)
+
 ## 功能
 
 - **編輯**：直接看到排版的 Markdown 編輯器，有「/」選單、勾選框、拖曳區塊和多頁面。右側即時預覽匯出結果。
-- **匯出**：Mac 可選 Sorted³ 或 Apple 提醒事項，Windows 匯出成 `.ics` 行事曆檔。各目的地分開記錄，已送出的項目不會重複匯出。
+- **匯出**：Mac 可選 Sorted³ 或 Apple 提醒事項，Windows 匯出成 `.ics` 行事曆檔。各目的地分開記錄，已送出的項目不會重複匯出。也可以用網址範本加入其他軟體，例如 Things 3。
 - **我的知識庫**：依 `categories` 屬性和標籤瀏覽 Obsidian vault。搜尋同時比對關鍵字與語意，例如搜「保密合約」可找到只寫「NDA」的筆記。
+- **日記**：選心情、寫幾句話，存進 vault 的 `Daily/YYYY-MM-DD.md`。app 只改自己標記的區塊，檔案裡的其他內容不會動。
+- **記帳**：收入、支出、轉帳、信用卡分期和週期交易，有每月與分類統計。可存成 Excel，也能匯入這個 app 存出的檔案，或使用者自有的「Excel 記帳本」檔案。
 - **每日簡報**：唯讀顯示 `YYYYMMDD.md` 日記檔中，兩個標記之間的內容。
+- **密碼鎖**：打開 app 時要輸入密碼，可設定閒置多久自動上鎖。
 - 頁面存成 vault 裡的 Markdown 檔，分類方式參考 [kepano-obsidian](https://github.com/kepano/kepano-obsidian)。
 
-語意搜尋的模型和索引都在你的電腦上，筆記內容不會上傳。
+語意搜尋的模型和索引都在你的電腦上，筆記、日記和記帳資料不會上傳。
 
 ## 安裝
 
@@ -62,6 +67,17 @@ npm run pack     # 或打包成 out/ 底下的 app
 - **Apple 提醒事項**：標籤、時長和地點會寫在備註，`[活動]` 也會變成提醒事項，不支援 `!鎖定`。找不到同名清單時會新增。未完成的項目若同名，且日期相同或其中一邊沒有日期，就不會重複建立。第一次使用時，macOS 會詢問是否允許控制「提醒事項」。
 - **行事曆檔（.ics）**：存檔後再用 Outlook、Google 日曆等軟體匯入。沒有日期的項目無法匯出，沒寫時長的算 30 分鐘，不支援 `!鎖定`。
 
+## 密碼鎖與忘記密碼
+
+密碼鎖只擋住這個 app，**檔案沒有加密**。能使用這台電腦的人，仍然找得到 vault 和記帳檔。需要加密時，請使用系統的 FileVault 或 BitLocker。
+
+開啟密碼鎖時會顯示一組復原碼，請抄到安全的地方。忘記密碼時，在解鎖畫面按「忘記密碼」並輸入復原碼。復原碼也遺失時，先結束 app，再刪除設定資料夾裡的 `lock.json`，其他資料不受影響：
+
+- Mac：`~/Library/Application Support/myworkflow/lock.json`
+- Windows：`%APPDATA%\myworkflow\lock.json`
+
+記帳資料存在同一個資料夾的 `ledger.json`，備份在 `ledger-backup/`。
+
 ## 設定
 
 知識庫和每日簡報的資料夾可以在 app 裡選。其他設定寫在 `config.json`，修改後重新開啟 app：
@@ -94,7 +110,7 @@ npm run pack     # 或打包成 out/ 底下的 app
 | `test/` | 測試，一律使用虛構資料 |
 
 ```bash
-npm test         # 語法解析、索引與搜尋
+npm test         # 語法解析、記帳、索引與搜尋
 npm run test:ui  # 介面測試（會開啟視窗，匯出用假指令代替）
 ```
 
@@ -104,7 +120,7 @@ npm run test:ui  # 介面測試（會開啟視窗，匯出用假指令代替）
 
 要加新的匯出目的地，請在 `app/targets/` 新增一個檔案，並列進 `app/targets/index.js`。需要提供的欄位寫在該檔開頭。
 
-歡迎提出 issue。回報問題時，請不要貼上私人筆記、`config.json` 或 `pages.json`。
+歡迎提出 issue。回報問題時，請不要貼上私人筆記、`config.json`、`pages.json` 或 `ledger.json`。
 
 ## 授權
 

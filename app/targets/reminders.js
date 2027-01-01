@@ -12,12 +12,12 @@ function convert({ key, params: p, force }) {
 const explain = m => /-1743|not authori[sz]ed|未獲(得)?授權/i.test(m) ? 'macOS 不允許控制「提醒事項」。請到「系統設定 > 隱私權與安全性 > 自動化」，在「我的工作流」底下打開「提醒事項」，再匯出一次。'
   : /-1712|timed out/i.test(m) ? '「提醒事項」沒有回應，請稍後再匯出一次。' : m.replace(/^.*?execution error: /s, '').trim() || '「提醒事項」匯出失敗';
 module.exports = {
-  id: 'reminders', name: 'Apple 提醒事項', file: 'sent-reminders.json', platforms: ['darwin'], unsupported: ['lock'], convert,
-  hint: '標籤、時長和地點會寫在備註。找不到同名清單時會新增。同名又同日的未完成項目不會重複建立。',
-  send(items, { sent, exists }) {
+  id: 'reminders', name: 'Apple 提醒事項', file: 'sent-reminders.json', platforms: ['darwin'], unsupported: ['lock'], convert, options: [{ key: 'list', label: '沒寫清單時放到' }, { key: 'noNewList', label: '找不到清單時放進預設清單，不要新增', check: true }],
+  hint: '標籤、時長和地點會寫在備註。找不到同名清單時會新增，可在「管理」改掉。同名又同日的未完成項目不會重複建立。',
+  send(items, { sent, exists, opts = {} }) {
     return new Promise((ok, no) => {
       const src = fs.readFileSync(path.join(__dirname, 'reminders.jxa'), 'utf8');
-      const c = spawn(OSA, ['-l', 'JavaScript', '-e', src, JSON.stringify(items.map(convert))], { stdio: ['ignore', 'ignore', 'pipe'] });
+      const c = spawn(OSA, ['-l', 'JavaScript', '-e', src, JSON.stringify(items.map(i => ({ ...convert(i), keep: !!opts.noNewList })))], { stdio: ['ignore', 'ignore', 'pipe'] });
       let buf = '', err = '', bad = null, t; const idle = () => { clearTimeout(t); t = setTimeout(() => { bad = '「提醒事項」沒有回應，請稍後再匯出一次。'; c.kill(); }, IDLE); }; idle();
       const line = l => { if (!l.startsWith('@@')) { if (l.trim()) err += l + '\n'; return; } idle(); const r = JSON.parse(l.slice(2)); r.ok ? sent(r.ok) : r.has ? exists(r.has) : bad = r.err; };
       c.stderr.setEncoding('utf8'); c.stderr.on('data', d => { buf += d; const a = buf.split('\n'); buf = a.pop(); a.forEach(line); });
