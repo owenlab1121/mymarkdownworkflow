@@ -38,9 +38,9 @@ jobs:
       - name: 行事曆檔匯出
         if: ${{ !cancelled() }}
         run: node test/windows.ui.js
-      - name: 日記、記帳與密碼鎖
+      - name: 日記、習慣、記帳與密碼鎖
         if: ${{ !cancelled() }}
-        run: node test/daily.ui.js
+        run: node test/daily.ui.js && node test/habits.ui.js
       - name: 編輯器與提醒事項（假執行檔需要 shebang，Windows 不能跑）
         if: ${{ !cancelled() && runner.os != 'Windows' }}
         run: node test/editor.ui.js && node test/targets.ui.js
@@ -51,4 +51,4 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           if [ "$RUNNER_OS" = Windows ]; then export ELECTRON="$(cygpath -w out/*-win32-*/我的工作流.exe)"; else export ELECTRON="$(echo "$PWD"/out/*/我的工作流.app/Contents/MacOS/我的工作流)"; fi
-          node test/kb.ui.js && node test/windows.ui.js && node test/daily.ui.js
+          node test/kb.ui.js && node test/windows.ui.js && node test/daily.ui.js && node test/habits.ui.js

@@ -23,7 +23,7 @@
     <div id="kMsg"></div>
     <div id="kBody"><div id="kSide"></div><div id="kList"></div><article id="kNote" class="md" hidden></article></div>
   </section>
-  <section id="viewDiary" hidden><div class="bar"><button id="dPrev" aria-label="前一天">‹</button><b id="dDate"></b><button id="dNext" aria-label="後一天">›</button><span id="dMsg" role="status"></span><button id="dToday">今天</button></div><div id="dMood" role="group" aria-label="今天的心情"></div><div id="dEd"></div></section>
+  <section id="viewDiary" hidden><div class="bar"><button id="dPrev" aria-label="前一天">‹</button><b id="dDate"></b><button id="dNext" aria-label="後一天">›</button><span id="dMsg" role="status"></span><button id="dToday">今天</button></div><div id="dMood" role="group" aria-label="今天的心情"></div><div id="dHab" role="group" aria-label="習慣"></div><div id="dEd"></div></section>
   <section id="viewBook" hidden><div class="bar"><button id="aPrev" aria-label="往前">‹</button><b id="aMonth"></b><button id="aNext" aria-label="往後">›</button><button id="aNow">本月</button><button id="aYear" aria-pressed="false">全年</button><input id="aq" type="search" placeholder="搜尋全部紀錄" aria-label="搜尋記帳紀錄" spellcheck="false"><button id="aIn" disabled>匯入</button><button id="aXls" disabled>存成 Excel</button><button id="aManage" disabled>管理</button><button id="aNew" class="pri" disabled>記一筆</button></div>
     <div id="aMsg" role="status"></div><div id="aBody"><div id="aLeft"><div id="aSum"></div><div id="aList"></div></div><div id="aSide"></div></div></section>
 </main>
@@ -35,6 +35,7 @@
 <dialog id="mDlg"><h2>管理記帳</h2><div id="mBody"></div><form method="dialog"><button>完成</button></form></dialog>
 <dialog id="inDlg"><h2>匯入記帳資料</h2><div id="iBody"></div><form method="dialog"><button>取消</button></form></dialog>
 <dialog id="gDlg"><h2>管理匯出軟體</h2><div id="gList"></div><h3>自訂軟體</h3><p class="hint">支援「網址」新增項目的軟體都能加。網址裡可用 {title} {date} {time} {datetime} {duration} {list} {tags} {notes}。<button id="gThings" type="button" class="mac">填入 Things 3 範例</button></p><form id="gForm" class="txf"><label>名稱<input id="gName"></label><label>網址範本<input id="gUrl" spellcheck="false" placeholder="myapp://add?title={title}"></label><p id="gErr" class="err" role="alert"></p><p><button id="gAdd">新增</button></p></form><form method="dialog"><button>完成</button></form></dialog>
+<dialog id="hDlg"><h2>管理習慣</h2><div id="hList"></div><form id="hForm" class="hrow"><input id="hNew" maxlength="40" placeholder="新習慣，例如：喝水、運動" aria-label="新習慣"><button class="pri">新增</button></form><p id="hErr" class="err" role="alert"></p><p class="hint">移除或改名不會動到以前的日記。</p><form method="dialog"><button>完成</button></form></dialog>
 <dialog id="lockDlg"><h2>密碼鎖</h2><div id="kBodyLock"></div><form method="dialog"><button>完成</button></form></dialog>
 <dialog id="lookDlg"><h2>外觀</h2>
   <div class="f"><label for="size">文字大小</label><input type="range" id="size" min="12" max="26" step="1"><output id="sizeOut"></output></div>

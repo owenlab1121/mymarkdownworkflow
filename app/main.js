@@ -25,7 +25,7 @@ handle('targets', (_, op, a) => {
 });
 const sentAll = () => Object.fromEntries(targets().map(t => [t.id, read(t.file) || {}]));
 /* ---- 日記 ---- */
-handle('diary', (_, day) => diary.load(day)); handle('diary-month', (_, ym) => diary.month(ym)); handle('emoji', () => { if (app.isEmojiPanelSupported()) app.showEmojiPanel(); });
+handle('diary', (_, day) => diary.load(day)); handle('diary-month', (_, ym) => diary.month(ym)); handle('habit-tick', (_, ...a) => diary.tick(...a)); handle('habit-save', (_, ...a) => diary.habits(...a)); handle('habit-names', () => diary.names()); handle('emoji', () => { if (app.isEmojiPanelSupported()) app.showEmojiPanel(); });
 ipcMain.on('diary-save', (e, day, text, was) => { e.returnValue = locked ? { error: '已上鎖' } : diary.save(day, text, was); });
 /* ---- 記帳：存在 userData/ledger.json，每天第一次修改前留一份備份 ---- */
 function saveBook(db, tag) {
