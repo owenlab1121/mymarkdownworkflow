@@ -1,14 +1,17 @@
 # 我的工作流 (myworkflow)
 
-在 Mac 上用 Markdown 安排行程、一鍵匯入 [Sorted³](https://www.sortedapp.com/)，並以語意搜尋你的 Obsidian 知識庫。
+在 Mac 上用 Markdown 安排行程，一鍵匯出到 [Sorted³](https://www.sortedapp.com/) 或 Apple 提醒事項，並以語意搜尋你的 Obsidian 知識庫。
 
-*A macOS app (Traditional Chinese UI) for planning in Markdown, sending tasks and events to Sorted³, and searching an Obsidian vault with on-device semantic search.*
+*A macOS app (Traditional Chinese UI) for planning in Markdown, sending them to Sorted³ or Apple Reminders, and searching an Obsidian vault with on-device semantic search.*
+
+![編輯頁籤與匯出預覽，圖中皆為虛構資料](docs/edit.png)
 
 ![我的知識庫頁籤，圖中皆為虛構資料](docs/screenshot.png)
 
 ## 功能
 
-- **編輯**：直接看到排版的 Markdown 編輯器，有「/」選單、勾選框、拖曳區塊和多頁面。右側即時預覽匯入結果，按一下送進 Sorted³，已送出的項目不會重複匯入。
+- **編輯**：直接看到排版的 Markdown 編輯器，有「/」選單、勾選框、拖曳區塊和多頁面。右側即時預覽匯出結果。
+- **匯出**：可選 Sorted³ 或 Apple 提醒事項。兩邊分開記錄，已送出的項目不會重複匯出。
 - **我的知識庫**：依 `categories` 屬性和標籤瀏覽 Obsidian vault。搜尋同時比對關鍵字與語意，例如搜「保密合約」可找到只寫「NDA」的筆記。
 - **每日簡報**：唯讀顯示 `YYYYMMDD.md` 日記檔中，兩個標記之間的內容。
 - 頁面存成 vault 裡的 Markdown 檔，分類方式參考 [kepano-obsidian](https://github.com/kepano/kepano-obsidian)。
@@ -44,12 +47,16 @@ npm run pack     # 或打包成 out/ 底下的 .app
 
 ## 個人
 - 買牛奶 @採買
-- [x] 已完成的項目不會匯入
+- [x] 已完成的項目不會匯出
 ```
 
-標題是日期時，套用到底下的項目；其他標題是 Sorted³ 的清單名稱。完整語法在 app 左下角的「語法」。
+標題是日期時，套用到底下的項目；其他標題是清單名稱。完整語法在 app 左下角的「語法」。
 
-Sorted³ 的匯入介面不支援備註和子任務，也不能更新已匯入的項目。因此縮排項目會變成獨立任務，改過的行會視為新項目。
+### 匯出的限制
+
+- 縮排項目會變成獨立任務「上層：項目」。
+- app 只新增，不會更新已送出的項目；改過的行會視為新項目。
+- **Apple 提醒事項**：標籤、時長和地點會寫在備註，`[活動]` 也會變成提醒事項，不支援 `!鎖定`。找不到同名清單時會新增。未完成的項目若同名，且日期相同或其中一邊沒有日期，就不會重複建立。第一次使用時，macOS 會詢問是否允許控制「提醒事項」。
 
 ## 設定
 
@@ -74,16 +81,19 @@ Sorted³ 的匯入介面不支援備註和子任務，也不能更新已匯入�
 | 位置 | 內容 |
 |---|---|
 | `app/` | Electron 主程序與介面 |
+| `app/targets/` | 匯出目的地 |
 | `editor-src/` | CodeMirror 編輯器，打包成 `app/editor.js` |
 | `kb-src/` | 知識庫索引與搜尋，打包成 `app/kb-worker.js` |
 | `test/` | 測試，一律使用虛構資料 |
 
 ```bash
 npm test         # 語法解析、索引與搜尋
-npm run test:ui  # 介面測試（會開啟視窗，匯入用假指令代替）
+npm run test:ui  # 介面測試（會開啟視窗，匯出用假指令代替）
 ```
 
-自動測試在 Linux 上執行並已通過。實際匯入 Sorted³ 的結果仍需在 Mac 上確認。
+自動測試在 Linux 上執行並已通過。匯出只用模擬環境測過，還沒有在真的 Mac 上確認 Sorted³ 和提醒事項的結果。
+
+要加新的匯出目的地，請在 `app/targets/` 新增一個檔案，並列進 `app/targets/index.js`。需要提供的欄位寫在該檔開頭。
 
 歡迎提出 issue。回報問題時，請不要貼上私人筆記、`config.json` 或 `pages.json`。
 
@@ -91,4 +101,4 @@ npm run test:ui  # 介面測試（會開啟視窗，匯入用假指令代替）
 
 程式碼採用 [Apache License 2.0](LICENSE)。第三方元件見 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-本專案與 Sorted³、Obsidian、NotePlan 沒有關聯，名稱與商標屬於各自的擁有者。
+本專案與 Sorted³、Apple、Obsidian、NotePlan 沒有關聯，名稱與商標屬於各自的擁有者。

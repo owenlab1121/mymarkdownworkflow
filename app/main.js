@@ -2,10 +2,7 @@ const { app, BrowserWindow, ipcMain, Menu, dialog, shell, session, utilityProces
 const { execFile } = require('child_process');
 const fs = require('fs'), path = require('path');
 
-const BUNDLE = 'com.staysorted.Sorted';
-const OPEN = process.env.SORTED_MD_OPEN || '/usr/bin/open'; // 測試時可替換
-const GAP = +(process.env.SORTED_MD_GAP ?? 700);
-const FIELDS = ['title', 'type', 'date', 'duration', 'earlyAlert', 'list', 'tags', 'lock', 'calendar', 'location'];
+const TARGETS = require('./targets'); // 匯出目的地
 // 資料夾名稱固定用英文。第一次啟動時，把舊名稱「Markdown Sorted3」的資料複製過來
 app.setPath('userData', process.env.SORTED_MD_DATA || path.join(app.getPath('appData'), 'myworkflow'));
 const DATA = app.getPath('userData'), OLD = process.env.SORTED_MD_OLD || path.join(app.getPath('appData'), 'Markdown Sorted3');
@@ -19,11 +16,8 @@ let win, busy = false;
 
 const run = (cmd, args) => new Promise((ok, no) =>
   execFile(cmd, args, { timeout: 20000 }, (e, out, err) => e ? no(Error(err.trim() || e.message)) : ok(out)));
-const openSorted = (...a) => run(OPEN, ['-g', '-b', BUNDLE, ...a]);
-const buildURL = p => 'sorted://x-callback-url/add?' +
-  FIELDS.filter(k => p[k]).map(k => `${k}=${encodeURIComponent(String(p[k]))}`).join('&');
 
-ipcMain.handle('load', () => ({ pages: store.load(), vault: store.expand(store.config().vault), sent: read('imported.json') || {}, look: read('look.json') }));
+ipcMain.handle('load', () => ({ pages: store.load(), vault: store.expand(store.config().vault), targets: TARGETS.map(({ id, name, hint, unsupported }) => ({ id, name, hint, unsupported })), sent: Object.fromEntries(TARGETS.map(t => [t.id, read(t.file) || {}])), look: read('look.json') }));
 // 關閉視窗前也要存好，所以用同步
 ipcMain.on('save', (e, name, data) => {
   try { if (name === 'pages') e.returnValue = store.save(data); else { if (name === 'look') write('look.json', data); e.returnValue = {}; } }
@@ -48,26 +42,14 @@ ipcMain.handle('choose-vault', async () => {
 });
 ipcMain.on('open-obsidian', async (_, rel) => { const v = store.expand(store.config().vault), p = path.resolve(v, String(rel)); if (!v || !p.startsWith(v + path.sep)) return;
   shell.openExternal('obsidian://open?path=' + encodeURIComponent(p)).catch(() => shell.showItemInFolder(p)); });
-ipcMain.handle('import', async (_, items) => {
-  if (busy) return { done: 0, error: '匯入進行中', sent: read('imported.json') || {} };
-  busy = true;
-  const sent = read('imported.json') || {};
-  let done = 0, error = null;
-  try {
-    const up = await run('/usr/bin/pgrep', ['Sorted$|Sorted³$']).then(() => true, () => false);
-    if (!up) { await openSorted(); await wait(GAP * 5); } // 等 Sorted³ 開好
-    for (const it of items) {
-      if (sent[it.key] && !it.force) continue;
-      await openSorted(buildURL(it.params));
-      sent[it.key] = Date.now(); done++;
-      write('imported.json', sent); // 逐筆記錄，中途失敗也不會重複
-      await wait(GAP);
-    }
-  } catch (e) {
-    error = /Unable to find application|LSCopy|-10814/.test(e.message) ? '這台 Mac 找不到 Sorted³' : e.message;
-  }
-  busy = false;
-  return { done, error, sent };
+ipcMain.handle('import', async (_, id, items) => {
+  const t = TARGETS.find(x => x.id === id); if (!t) return { done: 0, had: 0, error: '找不到這個匯出目的地', sent: {} };
+  const sent = read(t.file) || {}; if (busy) return { done: 0, had: 0, error: '匯出進行中', sent };
+  busy = true; let done = 0, had = 0, error = null;
+  const mark = key => { sent[key] = Date.now(); write(t.file, sent); }; // 逐筆記錄，中途失敗也不會重複
+  try { await t.send(items.filter(it => it.force || !sent[it.key]), { run, wait, sent: k => { done++; mark(k); }, exists: k => { had++; mark(k); } }); }
+  catch (e) { error = e.message; }
+  busy = false; return { done, had, error, sent };
 });
 // 每日簡報：唯讀 NotePlan 日記檔中的簡報區塊，不寫入、不另存、不連網
 const brief = store.config().brief, BRIEF = process.env.SORTED_MD_BRIEF || store.expand(brief.dir); // 位置與區塊標記在 config.json 或 defaults.json
@@ -120,7 +102,7 @@ const mac = process.platform === 'darwin';
 function menu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(mac ? [{ label: '我的工作流', submenu: [{ role: 'about', label: '關於' }, { type: 'separator' }, cmd('外觀設定…', 'look', 'Cmd+,'), { type: 'separator' }, { role: 'hide', label: '隱藏' }, { role: 'hideOthers', label: '隱藏其他' }, { type: 'separator' }, { role: 'quit', label: '結束' }] }] : []),
-    { label: '檔案', submenu: [cmd('新頁面', 'newPage', 'CmdOrCtrl+N'), cmd('開啟 Markdown…', 'open', 'CmdOrCtrl+O'), cmd('匯入 Sorted³', 'import', 'CmdOrCtrl+Return'), { type: 'separator' }, { role: 'close', label: '關閉視窗' }] },
+    { label: '檔案', submenu: [cmd('新頁面', 'newPage', 'CmdOrCtrl+N'), cmd('開啟 Markdown…', 'open', 'CmdOrCtrl+O'), cmd('匯出', 'import', 'CmdOrCtrl+Return'), { type: 'separator' }, { role: 'close', label: '關閉視窗' }] },
     { label: '編輯', submenu: [cmd('還原', 'undo', 'CmdOrCtrl+Z'), cmd('重做', 'redo', 'CmdOrCtrl+Shift+Z'), { type: 'separator' }, { role: 'cut', label: '剪下' }, { role: 'copy', label: '拷貝' }, { role: 'paste', label: '貼上' }, { role: 'selectAll', label: '全選' }] },
     { label: '顯示', submenu: [cmd('編輯', 'tabEdit', 'CmdOrCtrl+1'), cmd('每日簡報', 'tabBrief', 'CmdOrCtrl+2'), cmd('我的知識庫', 'tabKb', 'CmdOrCtrl+3'), cmd('搜尋知識庫', 'find', 'CmdOrCtrl+F'), { type: 'separator' }, cmd('切換原始碼', 'raw', 'CmdOrCtrl+/'), { type: 'separator' }, cmd('放大文字', 'bigger', 'CmdOrCtrl+Plus'), { ...cmd('放大文字', 'bigger', 'CmdOrCtrl+='), visible: false }, cmd('縮小文字', 'smaller', 'CmdOrCtrl+-'), cmd('預設大小', 'reset', 'CmdOrCtrl+0'), { type: 'separator' }, { role: 'togglefullscreen', label: '全螢幕' }] },
     { label: '視窗', submenu: [{ role: 'minimize', label: '縮到最小' }, { role: 'front', label: '全部移到最前' }] },

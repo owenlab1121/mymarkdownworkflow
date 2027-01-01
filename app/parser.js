@@ -127,7 +127,7 @@
       }
       m = raw.match(/^(\s*)(?:[-*+]|\d+[.)])\s+(?:\[([^\]]*)\]\s+)?(.*)$/);
       if (!m && /^\s*(?:[-*+]|\d+[.)])\s*$/.test(raw) || m && !m[3].trim() && !(m[2] || '').trim()) return; // 剛換行、還沒打字的空項目
-      if (!m) { notes.push({ line, text: '不是清單項目，不會匯入' }); return; }
+      if (!m) { notes.push({ line, text: '不是清單項目，不會匯出' }); return; }
       const indent = m[1].replace(/\t/g, '    ').length;
       let mark = m[2], body = m[3];
       const it = { line, type: 'task', tags: [], errors: [], done: false };

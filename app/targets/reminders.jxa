@@ -1,0 +1,34 @@
+// 由 osascript 執行（JavaScript for Automation）。結果逐筆寫到 stderr，以 @@ 開頭
+function run(argv) {
+  const out = o => console.log('@@' + JSON.stringify(o));
+  const norm = s => String(s || '').normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
+  const day = d => d ? d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) : '';
+  try {
+    const items = JSON.parse(argv[0]), app = Application('Reminders');
+    // 先看一次還沒完成的項目：標題相同，且日期相同或其中一邊沒有日期，就視為已經有了
+    const open = app.reminders.whose({ completed: false }), names = open.name(), dues = open.dueDate(), had = new Map();
+    if (names.length !== dues.length) throw Error('提醒事項正在更新，請再匯出一次。');
+    names.forEach((n, i) => { const k = norm(n); if (!had.has(k)) had.set(k, []); had.get(k).push(day(dues[i])); });
+    for (const it of items) {
+      if (!it.force && (had.get(norm(it.name)) || []).some(d => !d || !it.date || d === it.date)) { out({ has: it.key }); continue; }
+      let list = app.defaultList;
+      if (it.list) {
+        const all = app.lists.name(), i = all.findIndex(n => norm(n) === norm(it.list));
+        if (i < 0) app.lists.push(app.List({ name: it.list }));
+        list = app.lists.byName(i < 0 ? it.list : all[i]);
+      }
+      const p = { name: it.name }; if (it.body) p.body = it.body;
+      let due = null;
+      if (it.date) {
+        const a = it.date.split('-').map(Number), b = (it.time || '0:0').split(':').map(Number);
+        due = new Date(a[0], a[1] - 1, a[2], b[0], b[1]);
+        if (it.time) { p.dueDate = due; if (it.alert !== null) p.remindMeDate = new Date(due.getTime() - it.alert * 60000); } else p.alldayDueDate = due;
+      }
+      const r = app.Reminder(p); list.reminders.push(r);
+      out({ ok: it.key });
+      // 讀回確認：提前提醒有可能連帶改到到期時間
+      if (due) { let got = r.dueDate(); if (it.time && (!got || Math.abs(got - due) > 60000)) { r.dueDate = due; got = r.dueDate(); }
+        if (!got || (it.time ? Math.abs(got - due) > 60000 : day(got) !== it.date)) throw Error('「' + it.name + '」已建立，但日期和你寫的不一樣，請到提醒事項檢查。'); }
+    }
+  } catch (e) { out({ err: (e.errorNumber ? '(' + e.errorNumber + ') ' : '') + (e.message || String(e)) }); }
+}

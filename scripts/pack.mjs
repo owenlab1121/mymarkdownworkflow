@@ -13,6 +13,7 @@ const [out] = await packager({
   platform: 'darwin', arch: process.env.ARCH || 'arm64', electronVersion: devDependencies.electron,
   appBundleId: process.env.BUNDLE_ID || 'io.github.owenlab1121.myworkflow',
   appCategoryType: 'public.app-category.productivity',
+  extendInfo: { NSAppleEventsUsageDescription: '把你選擇匯出的項目新增到「提醒事項」。' },
   ...(existsSync(icon) ? { icon } : {}), overwrite: true, prune: false, asar: false
 });
 if (process.platform === 'darwin') execFileSync('codesign', ['--force', '--deep', '--sign', '-', path.join(out, '我的工作流.app')], { stdio: 'inherit' });

@@ -2,7 +2,7 @@ const { contextBridge, ipcRenderer: ipc } = require('electron');
 contextBridge.exposeInMainWorld('api', {
   load: () => ipc.invoke('load'),
   save: (name, data) => ipc.sendSync('save', name, data),
-  import: items => ipc.invoke('import', items),
+  import: (target, items) => ipc.invoke('import', target, items),
   openFile: () => ipc.invoke('open-file'),
   brief: (date, dir) => ipc.invoke('brief', date, dir),
   openLink: u => ipc.send('open-link', u),

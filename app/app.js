@@ -5,7 +5,7 @@ const WK = '日一二三四五六', pad = n => String(n).padStart(2, '0');
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const SAMPLE = `# 明天\n\n## 工作\n- 09:00-10:30 寫季度報告 #專注 !10\n- 11:00 回覆客戶信件 30m\n- [活動] 14:00-15:00 產品會議 地點:會議室A\n\n## 個人\n- 買牛奶\n- 19:00 整理行李 1h\n`;
 let pages = [], cur = null, tab = 'edit';
-let sent = {}, items = [], busy = false, ready = false, view = new Date(), lastDay = '', saveT = null;
+let sent = {}, allSent = {}, targets = [], items = [], busy = false, ready = false, view = new Date(), lastDay = '', saveT = null;
 
 /* ---- 外觀 ---- */
 const THEMES = { 跟隨系統: null, 紙白: ['#f4f5f3', '#1d2421', '#0b6e5b'], 暖米: ['#f3ead9', '#3a2e22', '#a34a1c'], 霧藍: ['#e6edf4', '#1c2a3a', '#1f5fa8'],
@@ -79,7 +79,7 @@ const pending = () => items.filter(i => !i.done && !i.errors.length && !sent[i.k
 const day = k => { if (!k) return '未排日期'; const [y, m, d] = k.split('-').map(Number); return `${k} 週${WK[new Date(y, m - 1, d).getDay()]}`; };
 function render() {
   const r = P.parse(ed.value); items = r.items; const box = $('list'), top = box.scrollTop; box.replaceChildren();
-  if (!items.length) box.append(el('div', 'empty', '在左邊用「- 」開頭寫下任務，這裡會顯示匯入後的樣子。'));
+  if (!items.length) box.append(el('div', 'empty', '在左邊用「- 」開頭寫下任務，這裡會顯示匯出後的樣子。'));
   const groups = new Map(); items.forEach(i => { const k = i.date || ''; groups.has(k) || groups.set(k, []); groups.get(k).push(i); });
   [...groups.keys()].sort((a, b) => (a || '9') < (b || '9') ? -1 : 1).forEach(k => {
     box.append(el('h3', '', day(k)));
@@ -90,21 +90,24 @@ function render() {
       if (i.type === 'event') add('活動'); if (i.time === undefined && i.duration) add(i.duration + ' 分鐘');
       if (i.list) add('清單 ' + i.list); if (i.calendar) add('行事曆 ' + i.calendar); if (i.location) add('地點 ' + i.location);
       if (i.type === 'task') i.tags.forEach(t => add('#' + t));
-      if (i.earlyAlert) add(i.earlyAlert === 'none' ? '不提醒' : `提前 ${i.earlyAlert} 分`); if (i.lock && i.type === 'task') add('鎖定');
+      if (i.earlyAlert) add(i.earlyAlert === 'none' ? '不提醒' : `提前 ${i.earlyAlert} 分`); if (i.lock && i.type === 'task' && !target().unsupported.includes('lock')) add('鎖定');
       if (c.children.length) mid.append(c); i.errors.forEach(e => mid.append(el('div', 'err', `第 ${i.line} 行：${e}`))); row.append(mid);
-      const s = el('div', 's', i.done ? '已完成，略過' : i.errors.length ? '需修正' : sent[i.key] ? '已送出' : '待匯入');
+      const s = el('div', 's', i.done ? '已完成，略過' : i.errors.length ? '需修正' : sent[i.key] ? '已送出' : '待匯出');
       if (sent[i.key] && !i.done && !i.errors.length) { const b = el('button', '', '再送一次'); b.disabled = busy; b.onclick = () => run([i], true); s.append(b); }
       row.append(s); box.append(row); }); });
   r.notes.forEach(n => box.append(el('p', 'hint', `第 ${n.line} 行：${n.text}`))); box.scrollTop = top;
-  const n = pending().length; $('go').textContent = busy ? '匯入中…' : n ? `匯入 ${n} 筆` : '匯入'; $('go').disabled = busy || !n || !ready;
+  const n = pending().length; $('go').textContent = busy ? '匯出中…' : n ? `匯出 ${n} 筆` : '匯出'; $('go').disabled = busy || !n || !ready; $('dest').disabled = busy;
   calendar();
 }
+const target = () => targets.find(t => t.id === look.dest) || targets[0] || { unsupported: [] };
+function useTarget() { const t = target(); sent = allSent[t.id] || {}; $('dest').value = t.id; $('dest').title = t.hint; }
+$('dest').onchange = () => { setLook({ dest: $('dest').value }); useTarget(); say(target().hint); render(); };
 async function run(list, force) {
-  if (busy || !ready || !list.length) return; busy = true; render(); say(`正在送出 ${list.length} 筆到 Sorted³…`);
+  if (busy || !ready || !list.length) return; const to = target(); busy = true; render(); say(`正在送出 ${list.length} 筆到 ${to.name}…`);
   try {
-    const r = await api.import(list.map(i => ({ key: i.key, params: i.params, force: !!force }))); sent = r.sent;
-    r.error ? say(`送出 ${r.done} 筆後中斷：${r.error}`, true) : say(`已送出 ${r.done} 筆到 Sorted³`);
-  } catch (e) { say('匯入失敗：' + e.message, true); }
+    const r = await api.import(to.id, list.map(i => ({ key: i.key, params: i.params, force: !!force }))); allSent[to.id] = r.sent; useTarget(); const had = r.had ? `，${r.had} 筆原本就有，沒有重複建立` : '';
+    r.error ? say(`送出 ${r.done} 筆後中斷${had}：${r.error}`, true) : say(`已送出 ${r.done} 筆到 ${to.name}${had}`);
+  } catch (e) { say('匯出失敗：' + e.message, true); }
   busy = false; render();
 }
 function save() { clearTimeout(saveT); saveT = null; if (cur) cur.text = ed.value; const r = api.save('pages', { pages, active: cur && cur.id }); if (r.error) say(r.error, true); else if (r.note) toast(r.note); }
@@ -163,5 +166,5 @@ const CMD = { look: () => modal($('lookDlg')), help: () => modal($('helpDlg')), 
 api.onCommand(id => CMD[id]()); $('look').onclick = CMD.look; $('help').onclick = CMD.help; $('file').onclick = openFile; $('go').onclick = CMD.import; $('raw').onclick = CMD.raw;
 
 paint();
-api.load().then(s => { sent = s.sent; if (s.look) { Object.assign(look, s.look); if (!(look.theme in THEMES) && look.theme !== '自訂') look.theme = '跟隨系統'; }
-  usePages(s.pages); setTab('edit'); vaultDir = s.vault; paint(); tick(); });
+api.load().then(s => { allSent = s.sent; targets = s.targets; $('dest').replaceChildren(...targets.map(t => { const o = el('option', '', t.name); o.value = t.id; return o; })); if (s.look) { Object.assign(look, s.look); if (!(look.theme in THEMES) && look.theme !== '自訂') look.theme = '跟隨系統'; }
+  usePages(s.pages); setTab('edit'); vaultDir = s.vault; useTarget(); render(); paint(); tick(); });

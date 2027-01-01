@@ -11,7 +11,7 @@ const op=()=>fs.existsSync(O)?fs.readFileSync(O,'utf8').split('\n').filter(l=>l.
 await p.waitForTimeout(900);const V=()=>p.evaluate(()=>ed.value),T=s=>p.textContent(s);const K=p.keyboard;
 const load=t=>p.evaluate(t=>{ed.load(t);changed();ed.focus();ed.caret(t.length)},t);const eq=async(w,n)=>{const v=await V();A.equal(v,w,n+' → '+JSON.stringify(v));console.log('ok',n)};
 const cmd=id=>a.evaluate(({BrowserWindow},id)=>BrowserWindow.getAllWindows()[0].webContents.send('cmd',id),id);
-await eq('## 12/31\n\n- 安排樣品，下週一要用\n- ','舊草稿');A.match(await p.evaluate(()=>JSON.stringify(look)),/櫻粉/);A.equal(await T('#go'),'匯入 1 筆');
+await eq('## 12/31\n\n- 安排樣品，下週一要用\n- ','舊草稿');A.match(await p.evaluate(()=>JSON.stringify(look)),/櫻粉/);A.equal(await T('#go'),'匯出 1 筆');
 const iso=n=>p.evaluate(n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},n);const t1=await iso(1);
 await load('');await K.type('/');await p.waitForTimeout(200);A.equal(await p.locator('.md-slash li').count(),14);await K.type('明天');await p.waitForTimeout(150);await K.press('Enter');await eq(`# ${t1}\n- `,'/明天');
 await K.type('寫報告 /tag');await p.waitForTimeout(150);await K.press('Enter');await K.type('工作');await eq(`# ${t1}\n- 寫報告 #工作`,'/tag');
@@ -20,7 +20,7 @@ await K.press('End');await K.press('Enter');await K.type('開會 ／event');awai
 await p.evaluate(()=>{ed.focus();ed.caret(ed.value.length)});await K.press('Enter');await K.type('主');await K.press('Enter');await K.press('Tab');await K.type('子');await K.press('Enter');await K.press('Enter');await K.press('Enter');
 A(/\n- 主\n  - 子\n$/.test(await V()),JSON.stringify(await V()));console.log('ok 縮排/Enter 退出');
 await load('- a\n  - b');await K.press('Home');await K.press('Backspace');await eq('- a\n- b','Backspace 退縮排');await K.press('Backspace');await eq('- a\nb','Backspace 變文字');await cmd('undo');await cmd('undo');await p.waitForTimeout(100);await eq('- a\n  - b','還原');
-await load('- a\n- b');await K.press('Home');await K.press('ArrowLeft');await K.type('1');await K.press('Delete');await eq('- a1b','左移與向前刪除');await load('');await K.type('[] 待辦');await eq('- [ ] 待辦','[] 快捷');await p.click('.md-todo');await eq('- [x] 待辦','勾選');A.equal(await T('#go'),'匯入');await p.click('.md-done');await eq('- [ ] 待辦','取消勾選');
+await load('- a\n- b');await K.press('Home');await K.press('ArrowLeft');await K.type('1');await K.press('Delete');await eq('- a1b','左移與向前刪除');await load('');await K.type('[] 待辦');await eq('- [ ] 待辦','[] 快捷');await p.click('.md-todo');await eq('- [x] 待辦','勾選');A.equal(await T('#go'),'匯出');await p.click('.md-done');await eq('- [ ] 待辦','取消勾選');
 // 拖曳
 const drag=async(f,t,low)=>{await p.waitForTimeout(120);const g=i=>p.locator('.md-grips .cm-gutterElement').filter({has:p.locator('.md-grip')}).nth(i).boundingBox();const x=await g(f),y=await g(t);await p.mouse.move(x.x+8,x.y+10);await p.mouse.down();await p.mouse.move(x.x+20,x.y+16);await p.mouse.move(y.x+30,y.y+(low?y.height-3:3),{steps:4});if(process.env.SHOT){await p.screenshot({path:E.tmp+'/drag.png'});delete process.env.SHOT}await p.mouse.up()};
 await load('- a\n  - a1\n- b\n- c');await drag(0,3,true);await eq('- b\n- c\n- a\n  - a1','拖曳含子項目往下');await drag(2,0,false);await eq('- a\n  - a1\n- b\n- c','往上');await drag(1,3,true);await eq('- a\n- b\n- c\n- a1','子項目拖到最外層'.replace('拖','拖'));

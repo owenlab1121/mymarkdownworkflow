@@ -44,7 +44,7 @@ function decorate(view) {
       start = it[0].length; const k = it[3] || '', kind = /^x$/i.test(k) ? 'done' : /活動|e/i.test(k) ? 'event' : 'todo';
       add(line.from, line.from, Decoration.line({ class: 'md-item' + (kind === 'done' ? ' md-isdone' : ''), attributes: { style: `--in:${Math.min(indentOf(line.text), 24) / 2}` } }));
       const w = Decoration.replace({ widget: new Box(kind) }).range(line.from, line.from + start); deco.push(w); atoms.push(w);
-    } else if (line.text.trim()) add(line.from, line.from, Decoration.line({ class: 'md-plain', attributes: { title: '不是任務，不會匯入' } }));
+    } else if (line.text.trim()) add(line.from, line.from, Decoration.line({ class: 'md-plain', attributes: { title: '不是任務，不會匯出' } }));
     if (it) for (const [re, c] of TOKENS) for (const m of line.text.slice(start).matchAll(re)) {
       const a = line.from + start + m.index + m[1].length; add(a, a + m[2].length, Decoration.mark({ class: 'md-tok md-t-' + c })); }
   }
@@ -74,7 +74,7 @@ const lead = (word, sel) => text => { const t = asItem(text), h = head(t), b = t
 const dated = f => text => { const d = f(); return itemOf(text) ? lead(d)(text) : bodyOf(text).trim() ? end(`- ${d} ${bodyOf(text)}`) : end(`# ${d}\n- `); };
 const MENU = [
   ['區塊', '待辦任務', '可勾選的任務', 'todo task renwu daiban', t => end(t.match(/^\s*/)[0] + '- [ ] ' + bodyOf(t))],
-  ['區塊', '行事曆活動', '匯入成活動，不是任務', 'event calendar huodong', t => end(t.match(/^\s*/)[0] + '- [活動] ' + bodyOf(t))],
+  ['區塊', '行事曆活動', '匯出成活動，不是任務', 'event calendar huodong', t => end(t.match(/^\s*/)[0] + '- [活動] ' + bodyOf(t))],
   ['區塊', '子項目', '縮排到上一項底下', 'sub child indent zi', t => end('  ' + asItem(t))],
   ['區塊', '清單標題', 'Sorted³ 的清單名稱', 'list heading qingdan', t => end('## ' + bodyOf(t))],
   ['日期', '今天', () => isoIn(0), 'today jintian', dated(() => isoIn(0))],
