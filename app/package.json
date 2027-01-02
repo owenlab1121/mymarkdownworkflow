@@ -1,7 +1,7 @@
 {
   "name": "myworkflow",
   "productName": "我的工作流",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "用 Markdown 寫行程並匯出到提醒軟體，查看每日簡報，搜尋 Obsidian 知識庫，寫日記和記帳",
   "main": "main.js",
   "license": "Apache-2.0",

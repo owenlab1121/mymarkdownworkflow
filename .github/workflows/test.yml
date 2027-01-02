@@ -41,9 +41,29 @@ jobs:
       - name: 日記、習慣、記帳與密碼鎖
         if: ${{ !cancelled() }}
         run: node test/daily.ui.js && node test/habits.ui.js
-      - name: 編輯器與提醒事項（假執行檔需要 shebang，Windows 不能跑）
+      - name: 編輯器、提醒事項與行事曆畫面（假執行檔需要 shebang，Windows 不能跑）
         if: ${{ !cancelled() && runner.os != 'Windows' }}
-        run: node test/editor.ui.js && node test/targets.ui.js
+        run: node test/editor.ui.js && node test/targets.ui.js && node test/calendar.ui.js
+      - name: 讀取 Apple 行事曆（沒有權限時的狀態）
+        if: ${{ !cancelled() && runner.os == 'macOS' }}
+        timeout-minutes: 4
+        run: node test/calendar.test.js
+      # 只用在 GitHub 的暫時機器：直接把行事曆權限寫進系統的權限資料庫。不要在自己的電腦上執行。
+      - name: 在這台暫時機器上允許讀取行事曆
+        if: ${{ !cancelled() && runner.os == 'macOS' }}
+        run: |
+          U="$HOME/Library/Application Support/com.apple.TCC/TCC.db"
+          for c in /usr/bin/osascript /bin/bash "$(which node)" /usr/local/opt/runner/provisioner/provisioner /opt/hca/hosted-compute-agent; do
+            sqlite3 "$U" "insert or replace into access(service,client,client_type,auth_value,auth_reason,auth_version,indirect_object_identifier,flags) values('kTCCServiceCalendar','$c',1,2,4,1,'UNUSED',0)" || true
+          done
+          killall tccd || true
+          sleep 2
+      - name: 讀取 Apple 行事曆（有權限，用假行程）
+        if: ${{ !cancelled() && runner.os == 'macOS' }}
+        timeout-minutes: 4
+        env:
+          NEED_CAL: 1
+        run: node test/calendar.test.js
       - name: 打包
         if: ${{ !cancelled() }}
         run: node scripts/pack.mjs
