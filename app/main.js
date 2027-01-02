@@ -11,7 +11,7 @@ if (!fs.existsSync(path.join(DATA, 'pages.json')) && !fs.existsSync(path.join(DA
   for (const n of ['pages.json', 'draft.json', 'imported.json', 'look.json']) try { fs.copyFileSync(path.join(OLD, n), path.join(DATA, n), fs.constants.COPYFILE_EXCL); } catch {}
 }
 const store = require('./store.js')(DATA), { read, write } = store;
-const lock = require('./lock.js')(DATA), diary = require('./diary-store.js')(DATA, () => { const c = store.config(), v = store.expand(c.vault); return v ? path.join(v, c.dailyDir || 'Daily') : ''; });
+const agenda = require('./calendar.js'), lock = require('./lock.js')(DATA), diary = require('./diary-store.js')(DATA, () => { const c = store.config(), v = store.expand(c.vault); return v ? path.join(v, c.dailyDir || 'Daily') : ''; });
 const Ledger = require('./ledger.js'), book = require('./ledger-file.js');
 let locked = lock.on(); // 上鎖時主程序不回應任何讀寫
 const handle = (name, f) => ipcMain.handle(name, (...a) => { if (locked) throw Error('已上鎖'); return f(...a); });
@@ -54,6 +54,7 @@ let win, busy = false;
 const run = (cmd, args) => new Promise((ok, no) =>
   execFile(cmd, args, { timeout: 20000 }, (e, out, err) => e ? no(Error(err.trim() || e.message)) : ok(out)));
 
+handle('agenda', (_, day, ask) => mac ? agenda(day, ask) : { status: 1 });
 handle('load', () => ({ pages: store.load(), vault: store.expand(store.config().vault), targets: describe(), mac, sent: sentAll(), look: read('look.json') }));
 // 關閉視窗前也要存好，所以用同步
 ipcMain.on('save', (e, name, data) => {

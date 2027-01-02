@@ -40,7 +40,7 @@ $('size').oninput = () => setLook({ size: +$('size').value });
 function tick() {
   const d = new Date(); $('hm').textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}`; $('sec').textContent = pad(d.getSeconds());
   if (iso(d) !== lastDay) { // 開啟時與跨日：「今天」「明天」要重新計算
-    lastDay = iso(d); view = d; $('today').textContent = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 週${WK[d.getDay()]}`; render(); }
+    lastDay = iso(d); view = d; $('today').textContent = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 週${WK[d.getDay()]}`; render(); Agenda.today(); }
   setTimeout(tick, 1000 - d.getMilliseconds());
 }
 function calendar() {
@@ -49,7 +49,7 @@ function calendar() {
   const has = tab === 'diary' ? { has: Diary.has } : new Set(items.map(i => i.date)), start = 1 - new Date(y, m, 1).getDay(), rows = Math.ceil((new Date(y, m + 1, 0).getDate() + 1 - start) / 7);
   for (let i = 0; i < rows * 7; i++) {
     const d = new Date(y, m, start + i), k = iso(d), b = el('button', (d.getMonth() !== m ? 'out ' : '') + (k === lastDay ? 'now ' : '') + (has.has(k) ? 'has' : ''), d.getDate());
-    b.setAttribute('aria-label', k + (has.has(k) ? tab === 'diary' ? '，有日記' : '，有項目' : '')); b.onclick = () => { if (tab === 'brief') return showBrief(k); if (tab === 'diary') return Diary.open(k); if (tab === 'book') return Book.at(k); setTab('edit'); goDay(k); }; g.append(b);
+    b.setAttribute('aria-label', k + (has.has(k) ? tab === 'diary' ? '，有日記' : '，有項目' : '')); b.onclick = () => { Agenda.open(k); if (tab === 'brief') return showBrief(k); if (tab === 'diary') return Diary.open(k); if (tab === 'book') return Book.at(k); setTab('edit'); goDay(k); }; g.append(b);
   }
 }
 const insert = t => ed.insert(t);
@@ -173,4 +173,4 @@ api.onCommand(id => CMD[id]()); $('look').onclick = CMD.look; $('help').onclick 
 
 paint();
 Promise.all([api.load(), new Promise(r => addEventListener('DOMContentLoaded', r))]).then(([s]) => { allSent = s.sent; targets = s.targets; if (!s.mac) winKeys(); takeTargets({ targets: s.targets, sent: s.sent }); if (s.look) { Object.assign(look, s.look); if (!(look.theme in THEMES) && look.theme !== '自訂') look.theme = '跟隨系統'; }
-  usePages(s.pages); setTab('edit'); vaultDir = s.vault; useTarget(); render(); paint(); tick(); });
+  usePages(s.pages); setTab('edit'); vaultDir = s.vault; useTarget(); render(); paint(); tick(); if (s.mac) Agenda.start(); });

@@ -15,7 +15,11 @@ const [out] = await packager({
   win32metadata: { ProductName: '我的工作流', FileDescription: '我的工作流', CompanyName: 'myworkflow' },
   appBundleId: process.env.BUNDLE_ID || 'io.github.owenlab1121.myworkflow',
   appCategoryType: 'public.app-category.productivity',
-  extendInfo: { NSAppleEventsUsageDescription: '把你選擇匯出的項目新增到「提醒事項」。' },
+  extendInfo: {
+    NSCalendarsFullAccessUsageDescription: '在小月曆下方顯示當日行程，只讀取，不修改。',
+    NSCalendarsUsageDescription: '在小月曆下方顯示當日行程，只讀取，不修改。',
+    NSAppleEventsUsageDescription: '把你選擇匯出的項目新增到「提醒事項」。'
+  },
   overwrite: true, prune: false, asar: false
 });
 if (!win && process.platform === 'darwin') execFileSync('codesign', ['--force', '--deep', '--sign', '-', path.join(out, '我的工作流.app')], { stdio: 'inherit' });

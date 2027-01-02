@@ -41,9 +41,13 @@ jobs:
       - name: 日記、習慣、記帳與密碼鎖
         if: ${{ !cancelled() }}
         run: node test/daily.ui.js && node test/habits.ui.js
-      - name: 編輯器與提醒事項（假執行檔需要 shebang，Windows 不能跑）
+      - name: 編輯器、提醒事項與行事曆畫面（假執行檔需要 shebang，Windows 不能跑）
         if: ${{ !cancelled() && runner.os != 'Windows' }}
-        run: node test/editor.ui.js && node test/targets.ui.js
+        run: node test/editor.ui.js && node test/targets.ui.js && node test/calendar.ui.js
+      - name: 讀取 Apple 行事曆（沒有權限時的狀態）
+        if: ${{ !cancelled() && runner.os == 'macOS' }}
+        timeout-minutes: 4
+        run: node test/calendar.test.js
       - name: 打包
         if: ${{ !cancelled() }}
         run: node scripts/pack.mjs

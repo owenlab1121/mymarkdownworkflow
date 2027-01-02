@@ -7,6 +7,7 @@
   <div id="today"></div>
   <div class="cal"><div class="calbar"><button id="prev" aria-label="上個月">‹</button><button id="month" title="回到本月"></button><button id="next" aria-label="下個月">›</button></div>
   <div id="grid"></div></div>
+  <div id="agenda" hidden><div class="pgbar"><b id="agDate"></b><button id="agToday" hidden>今天</button></div><div id="agList"></div></div>
   <div class="pgbar"><b>頁面</b><button id="newPage" title="新頁面 ⌘N" aria-label="新頁面">＋</button></div>
   <div id="pages"></div>
   <div class="foot"><button id="look">外觀</button><button id="help">語法</button><button id="lockBtn">密碼鎖</button></div>
@@ -57,4 +58,4 @@
 <tr><td><code>- [x] 已完成</code></td><td>略過不匯出</td></tr></table>
 <p class="hint">日期、時間、時長與提醒放在項目最前面或最後面。匯出只會新增，不會更新已送出的項目，改過的行會視為新項目。</p><p class="hint win" hidden>匯出會存成行事曆檔（.ics），再用 Outlook、Google 日曆等軟體匯入。沒有日期的項目無法匯出，沒寫時長的算 30 分鐘，鎖定不適用。</p><p class="hint mac">匯出到 Apple 提醒事項時，標籤、時長和地點會寫在備註，活動會變成提醒，鎖定不適用。標題相同、日期也相同的未完成項目不會重複建立。</p>
 <form method="dialog"><button>關閉</button></form></dialog>
-<script src="parser.js"></script><script src="editor.js"></script><script src="app.js"></script><script src="markdown.js"></script><script src="brief.js"></script><script src="kb.js"></script><script src="diary.js"></script><script src="ledger.js"></script><script src="book.js"></script><script src="settings.js"></script></body></html>
+<script src="parser.js"></script><script src="editor.js"></script><script src="app.js"></script><script src="agenda.js"></script><script src="markdown.js"></script><script src="brief.js"></script><script src="kb.js"></script><script src="diary.js"></script><script src="ledger.js"></script><script src="book.js"></script><script src="settings.js"></script></body></html>
